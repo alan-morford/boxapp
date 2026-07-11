@@ -43,11 +43,19 @@ BoxNet.Api.parseGetAuthTokenResponse = function (ignored) {
 // ─── User info ───────────────────────────────────────────────────
 
 BoxNet.Api.parseGetAccountInfo = function (ignored) {
-    var json = BoxNet.Api._parseJson(BoxNet.Api._lastXhr);
+    var xhr  = BoxNet.Api._lastXhr;
+    var json = BoxNet.Api._parseJson(xhr);
     var result = {};
 
     if (!json || json.error) {
-        result.status = 'not_logged_in';
+        // Only treat this as a genuine "not logged in" if Box actually told
+        // us so (401/403). Any other failure (status 0/timeout, 5xx,
+        // malformed response) is an inconclusive network hiccup, not proof
+        // the session is invalid — checkUserSession_callBack must not clear
+        // stored tokens for this, or a brief connectivity blip logs the user
+        // out even though their Box session was fine.
+        var httpStatus = xhr && xhr.status;
+        result.status = (httpStatus === 401 || httpStatus === 403) ? 'not_logged_in' : 'network_error';
         return result;
     }
 

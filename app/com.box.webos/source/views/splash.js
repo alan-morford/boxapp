@@ -58,6 +58,11 @@ enyo.kind({
 		  kind: enyo.PalmService,
 		  service: BoxNet.BOX_NET_SERVICE,
 		  method: "TestCurl"
+		},
+
+		{ name: "logSrvc",
+		  kind: enyo.PalmService,
+		  service: BoxNet.BOX_NET_SERVICE
 		}
 	],
 
@@ -134,7 +139,16 @@ enyo.kind({
 
 	// ── Token refresh ─────────────────────────────────────────────
 
+	// Temporary diagnostic: appends a line to /media/internal/boxlog.txt via
+	// the service, since this device has no accessible console.
+	_log: function (msg) {
+		this.$.logSrvc.call({ message: msg }, { method: 'AppendLog' });
+	},
+
 	refreshTokenCallback: function (xhr) {
+		var httpStatus = xhr && xhr.status;
+		this._log('refreshTokenCallback: httpStatus=' + httpStatus +
+		          ' responseText(first 200)=' + String(xhr && xhr.responseText).slice(0, 200));
 		try {
 			var json = xhr && xhr.responseText ? JSON.parse(xhr.responseText) : null;
 			if (json && json.access_token) {
@@ -144,13 +158,25 @@ enyo.kind({
 				localStorage['boxnet.refreshToken'] = BoxNet.Globals.refreshToken;
 				localStorage['boxnet.tokenExpiry']  = Date.now() + ((json.expires_in || 3600) * 1000);
 				setTimeout(enyo.bind(this, 'showMainPage'), 200);
-			} else {
+			} else if (httpStatus === 400 || httpStatus === 401) {
+				// Box explicitly rejected the refresh token (expired/revoked)
+				// — a genuine logout, not a network hiccup.
+				this._log('refreshTokenCallback: genuine refresh rejection, logging out');
 				this._clearStoredTokens();
 				setTimeout(enyo.bind(this, 'showHomePage'), 200);
+			} else {
+				// Inconclusive network failure (status 0/timeout, 5xx,
+				// malformed response) — don't log the user out over a brief
+				// connectivity blip. Keep the existing tokens and proceed;
+				// individual API calls will surface their own errors if the
+				// token really is bad, and the next periodic session check
+				// (or next app launch) will retry the refresh.
+				this._log('refreshTokenCallback: inconclusive network failure, NOT logging out');
+				setTimeout(enyo.bind(this, 'showMainPage'), 200);
 			}
 		} catch (e) {
-			this._clearStoredTokens();
-			setTimeout(enyo.bind(this, 'showHomePage'), 200);
+			this._log('refreshTokenCallback: exception ' + String(e) + ', NOT logging out');
+			setTimeout(enyo.bind(this, 'showMainPage'), 200);
 		}
 	},
 
@@ -378,6 +404,11 @@ enyo.kind({
 
 			var response = BoxNet.Api.parseGetAccountInfo(null);
 
+			if (response.status !== 'get_account_info_ok') {
+				this._log('checkUserSession_callBack: status=' + response.status +
+				          ' httpStatus=' + (inXhr && inXhr.status));
+			}
+
 			if (response.status === 'not_logged_in') {
 				var refreshToken = localStorage['boxnet.refreshToken'];
 				if (refreshToken) {
@@ -387,6 +418,9 @@ enyo.kind({
 					this.openPage(BoxNet.Widgets.getHomePageView());
 				}
 			} else {
+				// Covers both a healthy 'get_account_info_ok' AND an
+				// inconclusive 'network_error' — neither should clear
+				// tokens or interrupt the session, just check again later.
 				setTimeout(enyo.bind(this, 'checkUserSession'), 1000 * 60);
 			}
 		} catch (e) {
