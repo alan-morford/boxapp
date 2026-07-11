@@ -1,0 +1,265 @@
+/**
+ * api.js — Box Platform API v2.0 for webOS
+ * Replaces the defunct Box.NET v1.0 REST API
+ */
+
+BoxNet.Api = {};
+
+// Copy this file to api.js and fill in your own Box developer app
+// credentials (https://app.box.com/developers/console). Create a "Custom
+// App" with OAuth 2.0 auth, and register a redirect URI matching whatever
+// you set REDIRECT_URI to below.
+BoxNet.Api.CLIENT_ID     = 'YOUR_BOX_CLIENT_ID';
+BoxNet.Api.CLIENT_SECRET = 'YOUR_BOX_CLIENT_SECRET';
+
+// IMPORTANT — see README.md "OAuth login" section. Neither on-device
+// browser can render Box's OAuth consent page, so login currently requires
+// an external relay server (source + setup not included here — this was a
+// personal, session-specific workaround, not a packaged solution). A
+// general-purpose OAuth method for other users is planned for a future
+// update. Point this at your own relay's /callback endpoint, or at
+// http://127.0.0.1:9080 if you revive the original loopback-listener
+// approach (see AwaitOAuthCodeAssistant.js in the service, currently
+// unused dead code but left in place).
+BoxNet.Api.REDIRECT_URI  = 'YOUR_OAUTH_REDIRECT_URI';
+
+BoxNet.Api.API_BASE    = 'https://api.box.com/2.0';
+BoxNet.Api.UPLOAD_BASE = 'https://upload.box.com/api/2.0';
+
+BoxNet.Api.OAUTH_AUTH_URL   = 'https://account.box.com/api/oauth2/authorize';
+BoxNet.Api.OAUTH_TOKEN_URL  = 'https://api.box.com/oauth2/token';
+BoxNet.Api.OAUTH_REVOKE_URL = 'https://api.box.com/oauth2/revoke';
+
+// Stored by getCall/postCall so parsers can read the raw xhr without touching view files
+BoxNet.Api._lastXhr = null;
+
+// ─── OAuth helpers ────────────────────────────────────────────────
+
+BoxNet.Api.oauthAuthUrl = function () {
+    return BoxNet.Api.OAUTH_AUTH_URL +
+        '?client_id='    + BoxNet.Api.CLIENT_ID +
+        '&redirect_uri=' + encodeURIComponent(BoxNet.Api.REDIRECT_URI) +
+        '&response_type=code';
+};
+
+BoxNet.Api.exchangeCodeForToken = function (code, callbackTarget, callbackMethod) {
+    var body = 'grant_type=authorization_code' +
+               '&client_id='     + BoxNet.Api.CLIENT_ID +
+               '&client_secret=' + BoxNet.Api.CLIENT_SECRET +
+               '&redirect_uri='  + encodeURIComponent(BoxNet.Api.REDIRECT_URI) +
+               '&code='          + encodeURIComponent(code);
+
+    enyo.xhr.request({
+        url:     BoxNet.Api.OAUTH_TOKEN_URL,
+        method:  'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body:    body,
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+BoxNet.Api.refreshAccessToken = function (refreshToken, callbackTarget, callbackMethod) {
+    var body = 'grant_type=refresh_token' +
+               '&client_id='     + BoxNet.Api.CLIENT_ID +
+               '&client_secret=' + BoxNet.Api.CLIENT_SECRET +
+               '&refresh_token=' + encodeURIComponent(refreshToken);
+
+    enyo.xhr.request({
+        url:     BoxNet.Api.OAUTH_TOKEN_URL,
+        method:  'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body:    body,
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+BoxNet.Api.revokeToken = function (token, callbackTarget, callbackMethod) {
+    var body = 'client_id='      + BoxNet.Api.CLIENT_ID +
+               '&client_secret=' + BoxNet.Api.CLIENT_SECRET +
+               '&token='         + encodeURIComponent(token);
+
+    enyo.xhr.request({
+        url:     BoxNet.Api.OAUTH_REVOKE_URL,
+        method:  'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body:    body,
+        callback: function (inResp, inXhr) {
+            if (callbackTarget && callbackMethod)
+                callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+// ─── Core XHR wrappers ───────────────────────────────────────────
+
+BoxNet.Api._authHeaders = function () {
+    return { 'Authorization': 'Bearer ' + BoxNet.Globals.authToken };
+};
+
+BoxNet.Api.getCall = function (apiURL, callbackTarget, callbackMethod) {
+    if (!apiURL) return;
+    enyo.xhr.request({
+        url:     apiURL,
+        method:  'GET',
+        headers: BoxNet.Api._authHeaders(),
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+BoxNet.Api.postCall = function (apiURL, body, callbackTarget, callbackMethod) {
+    var headers = BoxNet.Api._authHeaders();
+    var bodyStr;
+
+    if (typeof body === 'object') {
+        headers['Content-Type'] = 'application/json';
+        bodyStr = JSON.stringify(body);
+    } else {
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        bodyStr = body;
+    }
+
+    enyo.xhr.request({
+        url:     apiURL,
+        method:  'POST',
+        headers: headers,
+        body:    bodyStr,
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+BoxNet.Api.putCall = function (apiURL, body, callbackTarget, callbackMethod) {
+    var headers = BoxNet.Api._authHeaders();
+    headers['Content-Type'] = 'application/json';
+
+    enyo.xhr.request({
+        url:     apiURL,
+        method:  'PUT',
+        headers: headers,
+        body:    JSON.stringify(body),
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+BoxNet.Api.deleteCall = function (apiURL, callbackTarget, callbackMethod) {
+    enyo.xhr.request({
+        url:     apiURL,
+        method:  'DELETE',
+        headers: BoxNet.Api._authHeaders(),
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+// ─── URL factory methods (Box v2.0) ──────────────────────────────
+
+BoxNet.Api.getAccountInfoUrl = function (authToken) {
+    return BoxNet.Api.API_BASE + '/users/me';
+};
+
+BoxNet.Api.getAccountTreeUrl = function (authToken, folderId, params) {
+    return BoxNet.Api.API_BASE + '/folders/' + (folderId || '0') + '/items' +
+        '?fields=id,name,type,size,created_at,modified_at,parent,shared_link,item_count' +
+        '&limit=1000';
+};
+
+BoxNet.Api.createFolderUrl = function (authToken, parentId, folderName, flagShare) {
+    return BoxNet.Api.API_BASE + '/folders';
+};
+
+BoxNet.Api.getFileInfoUrl = function (authToken, fileId) {
+    return BoxNet.Api.API_BASE + '/files/' + fileId;
+};
+
+BoxNet.Api.deleteFileUrl = function (authToken, targetType, targetId) {
+    var type = (targetType === 'folder') ? 'folders' : 'files';
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+};
+
+BoxNet.Api.logoutUrl = function (authToken) {
+    return BoxNet.Api.OAUTH_REVOKE_URL;
+};
+
+BoxNet.Api.searchUrl = function (authToken, query, sort, page, pageSize, direction, params) {
+    var url = BoxNet.Api.API_BASE + '/search?query=' + encodeURIComponent(query);
+    if (pageSize) url += '&limit=' + pageSize;
+    if (page)     url += '&offset=' + (page * (pageSize || 20));
+    return url;
+};
+
+BoxNet.Api.downloadUrl = function (authToken, fileId) {
+    return BoxNet.Api.API_BASE + '/files/' + fileId + '/content';
+};
+
+BoxNet.Api.uploadUrl = function (authToken, folderId) {
+    return BoxNet.Api.UPLOAD_BASE + '/files/content';
+};
+
+BoxNet.Api.uploadUrlWithNewFileName = function (authToken, folderId, index) {
+    return BoxNet.Api.UPLOAD_BASE + '/files/content';
+};
+
+BoxNet.Api.uploadUrlWithOverwrite = function (authToken, fileId, fileName) {
+    return BoxNet.Api.UPLOAD_BASE + '/files/' + fileId + '/content';
+};
+
+BoxNet.Api.publicShareUrl = function (authToken, targetType, targetId) {
+    var type = (targetType === 'folder') ? 'folders' : 'files';
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+};
+
+BoxNet.Api.publicUnshareUrl = function (authToken, targetType, targetId) {
+    var type = (targetType === 'folder') ? 'folders' : 'files';
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+};
+
+BoxNet.Api.moveFileUrl = function (authToken, targetType, targetId, destId) {
+    var type = (targetType === 'folder') ? 'folders' : 'files';
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+};
+
+BoxNet.Api.copyFileUrl = function (authToken, targetType, targetId, destId) {
+    var type = (targetType === 'folder') ? 'folders' : 'files';
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId + '/copy';
+};
+
+BoxNet.Api.renameFileUrl = function (authToken, targetType, targetId, newName) {
+    var type = (targetType === 'folder') ? 'folders' : 'files';
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+};
+
+BoxNet.Api.getCommentsUrl = function (authToken, targetType, targetId) {
+    return BoxNet.Api.API_BASE + '/files/' + targetId + '/comments';
+};
+
+BoxNet.Api.addCommentUrl = function (authToken, targetType, targetId, message) {
+    return BoxNet.Api.API_BASE + '/comments';
+};
+
+BoxNet.Api.deleteComment = function (authToken, targetId) {
+    return BoxNet.Api.API_BASE + '/comments/' + targetId;
+};
+
+// Stubs for removed v1 API methods referenced in view code
+BoxNet.Api.referrerCode    = function () { return ''; };
+BoxNet.Api.upgrade         = function () { return ''; };
+BoxNet.Api.getTicketUrl    = function () { return ''; };
+BoxNet.Api.authUrl         = function () { return ''; };
+BoxNet.Api.getAuthTokenUrl = function () { return ''; };
+BoxNet.Api.ssoAuthUrl      = function () { return ''; };

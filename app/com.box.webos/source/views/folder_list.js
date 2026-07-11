@@ -1,0 +1,1234 @@
+enyo.kind({
+	name:"BoxNet.Widgets.FolderList",
+	kind: "Control",
+	layoutKind: "VFlexLayout",
+	className: "folderList",
+
+    components: [
+		// Folder list...
+		{ name:'scroller', kind: "BasicScroller", 
+		  className: "folderListScroller", 
+		  flex:1,
+		  horizontal:false, autoHorizontal:false,
+		  onclick: "scroller_Tapped",
+		  //onmousedown: "scroller_Tapped",
+		   components:[
+		  
+			{ name: "folderList", kind: "VirtualRepeater", 										  className:"folderListVirtualRepeater", flex:1,			  
+			  onSetupRow: "folderList_onSetupRow",
+			  components: [
+			  
+				{ kind: "Item", name:"folderListCell", 
+				  className: "folderListVirtualCell",
+				  layoutKind:"HFlexLayout",
+				  onclick: "folderList_itemTapped", 
+				  //onmousedown: "folderList_itemTapped",
+				  components: [
+					{ className:'iconDiv', components:[
+						{ kind: "Image", name:"icon", className:"icon" },
+					]},
+					
+					{ kind:"Control", name:"itemName", className: "itemName" },
+					{ className:'updated', components:[					
+					{ kind:"Control", name:"updated", className: " " },
+					{ kind:"Image", name:"detailIcon", className: "detail-icon" },
+					{ kind:"Control", name:"sizeInfo", className: "size-info" },
+					]},
+					
+					{ kind: "Image", name:"iconForDisclosre", 
+					 className: "disclosure" },
+				]}
+			]}						
+		]},
+		
+		{ name:'spinner', kind : enyo.Spinner, className: "folderListSpinner", showing: false },
+		{ name:'noFilesLabel', content: '0 files / folders', className: 'noFiles', showing:false },
+		
+		// To handle offline
+		// Todo:Comment below code if offline message not be handled
+		{ name:'notConnectedLabel', content: 'Browsing files is not available offline', 
+		  className: 'notConnectedLabel', showing:false },
+		
+		// Dialogs...
+		{ name: 'createFolderDlg', kind : BoxNet.Widgets.CreateFolderPopup,
+		  onOk: "createFolderDlg_onOk" 
+		},
+		
+		/*
+        { name: 'uploadFileDlg', kind: BoxNet.Widgets.FileUploadDialog,
+		  onUploadComplete: 'uploadFileDlg_onUploadComplete' 
+		},
+        */
+        
+        //Begin
+		//Popup for file upload
+		{kind:"Popup", name:"fileUploadPopup", scrim:true, modal:true,
+			dismissWithClick:	true,layoutKind:'VFlexLayout',
+			width:'400px',
+			height:'300px',
+			className:	'UploadFiles  enyo-popup',
+			components:[
+			//* UI components...
+			{ content: "", className:'title',name:"headerForFileUploadList" },
+			//{ kind: "Header", className: "headerUpload", content: 'Upload to foldername',name: 				"headerForFileUploadList" },
+			
+			{ name:'scrollerForFileUploadList', kind: "BasicScroller",className: "uploadFileListScroller", 					flex:1,
+		  		horizontal:false, autoHorizontal:false,
+		  		onclick: "scroller_Tapped", components:[
+		  
+			{ name: "uploadFileList", kind: "VirtualRepeater", className:"uploadFileListVirtualRepeater", 				  flex:1,onSetupRow: "uploadFileList_onSetupRow",
+			  components: [
+			   { kind: "Item", 
+			      name:"uploadFileListCell", 
+			      className: "uploadFileListVirtualCell", 
+			      height:"50px", 
+				  layoutKind:"HFlexLayout",
+				  onclick: "uploadFileList_itemTapped", 
+				  components: [
+				  	{ kind: "Image", name:"iconForUploadFile", className:"icon" },
+					{ kind: "Control", name:"slecetedFileName", content:" ", showing:true},
+					{ kind: "Control", name:"uploadAsLabel", content:" ", showing:true},
+					{ name: "userSelectedName", 
+					  kind: "Input",
+					  className: "userSelectedNameInput", 
+					  hint:"",
+					  //Commented by Rakesh
+			  		  //autoCapitalize: null,
+			         //Below code ensures that keyboard default for the first letter is to not capitalized
+			         autoCapitalize: "lowercase"
+			         }
+				]}
+			]}
+			]},
+			
+			{ name:'controls', className:'controls', kind: 'HFlexBox', pack:'center', components:[
+			
+			{ name: 'cancelBtn', kind: 'Button', showing:true, caption:"Cancel", 
+		  		onclick: 'cancelBtn_Tapped' },
+		  	{ name: 'uploadPopUpBtn', kind: 'Button', showing:true, caption:"Upload", 
+		  		onclick: 'uploadPopUpBtn_Tapped' }
+		  	]}	
+		  	]
+		},
+		
+		//Popup for file upload conflict
+		
+		{kind:"Popup", name:"fileUploadPopupConflict", modal:true,dismissWithClick:										true,layoutKind:'VFlexLayout',
+			width:'400px',
+			height:'300px',
+			scrim:true,
+			className:	'UploadFilesConflict  UploadFiles  enyo-popup',
+			components:[
+			//* UI components...
+			
+			{content: "Conflict File/s'", className:'title', name: 				"headerForFileUploadListConflict"},
+			//{ kind: "Header", className: "headerUploadConflict", content: 'Conflict Files',name: 				"headerForFileUploadListConflict" },
+			
+			{ name:'scrollerForFileUploadListConflict', kind: "BasicScroller",className: 				"uploadFileListScrollerConflict", flex:1,
+		  		horizontal:false, autoHorizontal:false,
+		  		onclick: "scroller_TappedConflict", components:[
+		  
+			{ name: "uploadFileListConflict", kind: "VirtualRepeater", 														className:"uploadFileListVirtualRepeater", 
+			        flex:1,
+			        onSetupRow:"uploadFileListConflict_onSetupRow",
+			  	components: [
+			 { kind: "Item", name:"uploadFileListConflictCell", className: 				"uploadFileListVirtualCell", height:"50px", 
+				  layoutKind:"HFlexLayout",
+				  onclick: "uploadFileListConflict_itemTapped", 
+				  components: [
+				  	{ kind: "Image", name:"iconForUploadFileConflict", className:"icon" },
+					{ kind: "Control", name:"slecetedFileNameConflict", content:" ", showing:true}
+				]}
+			]}
+			]},
+			
+			{ name:'controls', className:'controls', kind: 'HFlexBox', pack:'center', components:[
+			{ name: 'overWriteBtn',className:'overWriteBtn', kind: 'Button', showing:true, 									caption:"OverWrite", onclick: 'overWriteBtn_Tapped' },
+		  	{ name: 'uploadAsCopyBtn',className:'uploadAsCopyBtn', kind: 'Button', showing:true, 							caption:"Upload As Copy",onclick: 'uploadAsCopyBtn_Tapped' },
+		  	{ name: 'conflictCancelBtn',className:'conflictCancelBtn', kind: 'Button', showing:true, 						caption:"Cancel",onclick: 'conflictCancelBtn_Tapped' }
+		  	]}
+		  	]
+		  	
+		},
+		
+		//Popup for files failed to upload
+		
+		{kind:"Popup", name:"fileUploadPopupError", modal:true,dismissWithClick:										true,layoutKind:'VFlexLayout',
+			width:'400px',
+			height:'300px',
+			scrim:true,
+			className:	'UploadFilesError UploadFiles  enyo-popup',
+			components:[
+			//* UI components...
+			
+			{className: "title", content: 'Upload Failed',name: 				"headerForFileUploadListError" },
+			//{ kind: "Header", className: "headerUploadError", content: 'Error to upload Files',name: 				"headerForFileUploadListError" },
+			
+			{ name:'scrollerForFileUploadListError', kind: "BasicScroller",className: 				"uploadFileListScrollerError", flex:1,
+		  		horizontal:false, autoHorizontal:false,
+		  		onclick: "scroller_TappedError", components:[
+		  
+			{ name: "uploadFileListError", 
+			  kind: "VirtualRepeater", 
+			  className:"uploadFileListVirtualRepeater", 				  
+			  flex:1,
+			  onSetupRow: "uploadFileListError_onSetupRow",
+			  components: [
+			 { kind: "Item", name:"uploadFileListVirtualCell", 
+			   className: "uploadFileListConflictVirtualCell", 				
+			   height:"50px", 
+			   layoutKind:"HFlexLayout",
+			   onclick: "uploadFileListError_itemTapped", 
+			   components: [
+				  	{ kind: "Image", name:"iconForUploadFileError", className:"icon" },
+					{ kind: "Control", name:"slecetedFileNameError", content:" ", showing:true}
+				]}
+			]}
+			]},
+			
+			{ name:'controls', className:'controls', kind: 'HFlexBox', pack:'center', components:[
+		  	{ name: 'tryAgainBtn', className:'tryAgainBtn', kind: 'Button', showing:true, 								caption:"TryAgain", onclick: 'tryAgainBtn_Tapped' },
+		  	{ name: 'errorCancelBtn', className:'errorCancelBtn', kind: 'Button', showing:true, 							caption:"Cancel", onclick: 'errorCancelBtn_Tapped' }
+		  	]}
+		  	]
+		},
+		//End
+
+		
+		{ name: 'msgBox', kind: BoxNet.Widgets.MsgBoxDialog },
+		
+		// File picker... 
+		{ name:'filePicker', kind: "FilePicker", 
+		  onPickFile: "filePicker_handleResult" 
+		},
+		
+		//* Services...
+		{
+			name:		"mailOpenSrvc",
+			kind:		enyo.PalmService,
+			service:	BoxNet.APP_MANAGER_SERVICE,
+			method:		"open",
+			onSuccess:	"mailOpenSuccess",
+			onFailure:	"mailOpenFailure"
+		},
+		
+		// Popups...
+		{kind: "Menu", name: "addPopupMenu",scrim:true,  className : "popupMenu", components: [{
+				kind: "MenuItem",
+				className : "popupMenuHeader",
+				index: "",
+				caption: "Create",
+				open: true,
+				tapHighlight: false,
+			}, {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "folder",
+				caption: "New Folder",
+				icon: "images/popup-folder.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "addMenuItemTapped"
+			}
+			//Commented to handle 4430
+			/*			
+			, {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "photo",
+				caption: "Photo",
+				value: "addPopupMenu",
+				icon: "images/ic_photos.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "addMenuItemTapped"
+			}, {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "video",
+				caption: "Video",
+				value: "addPopupMenu",
+				icon: "images/ic_video.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "addMenuItemTapped"
+			}, {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "audio",
+				caption: "Audio",
+				value: "addPopupMenu",
+				icon: "images/ic_audio.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "addMenuItemTapped"
+			}
+			*/
+		]},
+		
+		{kind: "Menu",name: "uploadPopupMenu", scrim:true, className : "popupMenu", components: [{
+				kind: "MenuItem",
+				className : "popupMenuHeader",
+				index: "",
+				caption: "Upload",
+				open: true,
+				tapHighlight: false,
+			}, {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "doc",
+				caption: "Documents",
+				value: "uploadPopupMenu",
+				icon: "images/ic_docs.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "uploadMenuItemClick"
+			}, {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "photo",
+				caption: "Photos",
+				value: "uploadPopupMenu",
+				icon: "images/ic_photos.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "uploadMenuItemClick"
+			},
+			//code commented to handle issue 4560
+			//Todo:Uncomment oonce Filepicker starts handling the video files
+			 /*{
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "video",
+				caption: "Videos",
+				value: "uploadPopupMenu",
+				icon: "images/ic_video.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "uploadMenuItemClick"
+			},*/ {
+				kind: "MenuItem",
+				className : "popupMenuItem",
+				index: "audio",
+				caption: "Audio",
+				value: "uploadPopupMenu",
+				icon: "images/ic_audio.png",
+				open: true,
+				tapHighlight: true,
+				onclick: "uploadMenuItemClick"
+			}
+		]},
+		
+		// Toolbar...
+		{ name:'toolbar', className: "folderListToolBar", kind: "Toolbar", layoutKind:"HFlexLayout", 
+		   showing:false, components: [
+			{ kind: "GrabButton", className: "folderListGrabBtn" ,showing:false, name:"grabBtn" },
+			{ name: "addButton", className: "folderListAddBtn", onclick: "doAdd" },
+			{ name: "uploadButton", className: "folderListUploadBtn", onclick: "doUpload" },
+			{ name: "shareButton", className: "folderListShareBtn", onclick: "doShare", showing:true }
+		]}
+	],
+
+	published: {
+		// Event delegate...
+		eventTarget: null,
+		
+		// folder id to display folder tree...
+		folderId: null,
+        
+        //Begin
+		
+		//FilePath of file selected from filepicker
+		filePath: null,
+		
+		//File Selected from filePicker
+		
+		fpSelectedFileName: null,
+		
+		//File Selected from folderList
+		flSelectedFileName: null, 
+		
+		//Parent Folder Name with custom text
+		//Upload to 'All Files'
+		parentFolderName: null,
+		
+		selectedIndex: -1,
+		
+		//End
+		
+		sorted_collab1_array: [],
+	    sorted_collab0_array: [],
+		
+		showToolbar: true,
+		
+		showGrabBtn: true
+	},
+	
+	events:{
+		// folder item selected in the list...
+		onSelectFile: "",
+		
+		// file item selected in the list...
+		onSelectFolder: "",
+		
+		// list has beeen updated...		
+		onUpdate: "",
+		
+		// user tapped on Add toolbar button...
+		onAddClick: "",
+				
+		// user tapped on Upload toolbar button...
+		onUploadClick: ""
+	},
+	
+	constructor: function () {
+		this.inherited (arguments);
+		
+		// folder data parsed from XML data returned by get_account_tree API
+		this.folderData = null;
+
+		// count of folder items added in the list
+		this.countFolders = 0;
+		
+		// count of file items added in the list
+		this.countFiles = 0;
+        
+        //Begin
+		this.arrayOfUploadFilesObj = [];
+		this.arrayOfUploadFailedFilesObj = [];
+		this.uploadFileNamesAlreadyExistsArray = [];
+		//End
+		
+		// selected item index
+		//this.selectedIndex = -1;
+	},
+	
+	// Creation
+	create: function () {
+		this.inherited (arguments);
+		
+		this.$.createFolderDlg.setEventTarget (this);
+		//this.$.uploadFileDlg.setEventTarget (this);
+		
+		// force property changes at creation.
+		this.showToolbarChanged ();
+		
+		//Added by Rakesh
+		//To handle issue of hiding grab button for all files folder pane
+		this.showGrabBtnChanged ();
+	},
+	
+	// Property changes...
+	
+	folderIdChanged: function () {
+		this.refreshList ();
+	},
+	
+	showToolbarChanged: function () {
+		this.showToolbar ? this.$.toolbar.show () : this.$.toolbar.hide();
+	},	
+	
+	//Added by Rakesh
+	//To handle issue of hiding grab button for all files folder pane
+	showGrabBtnChanged: function () {
+		this.showGrabBtn ? this.$.grabBtn.show () : this.$.grabBtn.hide();
+	},
+	
+	
+	
+	// @public methods...
+	
+	getSelectedIndex: function () {
+		return this.selectedIndex;
+	},
+	
+	selectedIndexChanged: function(){
+	  if(this.selectedIndex == -1){
+	  this.$.folderListCell.removeClass();
+	  this.$.folderList.render();
+	  }
+	 return;
+	},
+	
+	getSelectedItemInfo: function () {
+		if (this.selectedIndex == -1)
+			return null;
+			
+		var info;
+		if (this.selectedIndex >= 0 && this.selectedIndex < this.countFolders) {
+			info = {
+				isFolder: true, 
+				info: this.getSubFolderInfo(this.selectedIndex)
+			};
+		} else if (this.selectedIndex >= this.countFolders) {
+			info = {
+				isFolder: false, 
+				info: this.getFileInfo (this.selectedIndex - this.countFolders)
+			};
+		}
+		return info;
+	},
+	
+	getFolderInfo : function () {
+		return this.folderData;
+	},
+	
+	getSubFolderInfo:function (index) {
+		if (index >= 0 && index < this.countFolders)
+			return this.folderData.subFolders [index];
+	},
+	
+	getFileInfo: function (index) {
+		if (index >= 0 && index < this.countFiles)
+			return this.folderData.files [index];
+	},
+	
+	createNewFolder: function (inFolderName, inShareFlag) {	
+		
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+		this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), title:"No 										Internet Connection" } );
+		}else{
+		
+		// Box v2: create folder requires POST with JSON body
+		BoxNet.Api.postCall(
+			BoxNet.Api.createFolderUrl(BoxNet.Globals.authToken, this.folderId, inFolderName, inShareFlag),
+			{ name: inFolderName, parent: { id: this.folderId } },
+			this, 'creatFolder_CallBack'
+		);
+		}
+	},
+	
+	// refreshes the folder list
+	refreshList: function () {		
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+		this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), title:"No 										Internet Connection" } );
+		this.$.notConnectedLabel.show();
+		this.$.folderList.hide();
+		}else{
+		this.$.notConnectedLabel.hide();
+		this.$.folderList.show();
+		
+		// clear data and re-render the list in empty state. 
+		this.folderData = null;
+		this.countFiles = 0;
+		this.countFolders = 0;
+		this.selectedIndex = -1;
+		this.$.folderList.render ();
+
+		// fetch results
+		this.$.noFilesLabel.hide ();
+		this.$.spinner.show ();		
+		
+		//var params = ["nozip"];	// , "onelevel"];	
+		var params = ["nozip", "has_collaborators", "onelevel"];	
+		var apiURL = BoxNet.Api.getAccountTreeUrl (BoxNet.Globals.authToken,
+													this.folderId, params);	
+		//alert(apiURL);
+		if(this.folderId == '0'){
+			this.$.shareButton.hide ();
+		}else{
+			this.$.shareButton.show ();
+		}	
+																									
+		BoxNet.Api.getCall ( apiURL, this, 'getAccountTree_CallBack' );
+		}
+	},
+		
+	// event handlers
+	
+	scroller_Tapped: function (inSender, inEvent) {
+		// Use the target property to determine the source of the event
+		if ( inEvent.target == this.$.scroller.node ) {
+			// User actually tapped on the blank area of the scroller.
+			
+			// clear the selection...
+			if (this.selectedIndex != -1) {
+				var temp = this.selectedIndex;
+				this.selectedIndex = -1;
+				this.$.folderList.renderRow (temp);
+			}
+			
+			//Commented by Rakesh
+			//To handle share functionality other than "All Files"
+			//this.$.shareButton.hide ();
+		}
+	},
+	
+    folderList_itemTapped: function (inSender, inEvent) {		
+		// remove selection from the currently selected row
+		if (this.selectedIndex != -1) {			
+			var temp = this.selectedIndex;
+			this.selectedIndex = -1;
+			this.$.folderList.renderRow (temp);			
+		}
+		
+		// select the new row and redraw it in selected state		
+		this.selectedIndex = inEvent.rowIndex;
+		this.$.folderList.renderRow (inEvent.rowIndex);		
+		
+		// fire folder/file select event
+		var itemIndex = inEvent.rowIndex
+        if (itemIndex < this.countFolders) {
+			BoxNet.fireEvent (this, this.onSelectFolder, itemIndex);
+		} else {
+			itemIndex = itemIndex - this.countFolders;
+			BoxNet.fireEvent (this, this.onSelectFile, itemIndex);
+		}
+		
+		//Commented by Rakesh
+		//To handle share functionality other than "All Files"
+		//this.$.shareButton.show ();
+	},
+    
+    folderList_onSetupRow: function(inSender, inIndex) {		
+    
+		if (!this.folderData)
+			return false;
+				
+		var countItems = this.countFiles + this.countFolders;	
+		
+        if (inIndex >= 0 && inIndex < countItems) {		
+        
+        	if(inIndex == 0){
+        	 this.$.folderListCell.applyStyle('padding-top','10px', 'height', '56px');
+        	 this.$.folderListCell.addRemoveClass("selectedcell",inIndex ==this.selectedIndex);
+        	}else{
+			this.$.folderListCell.addRemoveClass("selectedcell",inIndex == this.selectedIndex);
+			}
+			if (inIndex < this.countFolders) {
+				// show folder item
+				/*
+				var folderInfo
+				if(inIndex<this.sorted_collab1_array.length){
+					folderInfo = this.sorted_collab1_array[inIndex];
+				}else{
+					folderInfo = this.sorted_collab0_array[inIndex-this.sorted_collab1_array.length];
+				}
+				*/
+				var folderInfo = this.folderData.subFolders[inIndex];
+				
+				this.$.itemName.setContent (folderInfo.name);
+				this.$.updated.setContent ( 'Updated ' + BoxNet.Utils.formatDate(folderInfo.updated) );	
+				this.$.sizeInfo.setContent (folderInfo.fileCount);
+				this.$.detailIcon.setClassName("detail-icon");
+				
+				/*this.$.icon.setSrc (folderInfo.shared 
+									? "images/ic_folder_collab.png"
+									: "images/ic_folder_private.png");
+				*/
+				//Added to set the image based on colloborators value
+				if(folderInfo.has_collaborators =='1'){
+					this.$.icon.setSrc("images/ic_folder_collab.png");
+				}else{
+					this.$.icon.setSrc("images/ic_folder_private.png");
+				}
+								
+			} else {
+				// show file item
+				var fileInfo = this.folderData.files [inIndex - this.countFolders];
+				
+				this.$.itemName.setContent (fileInfo.name);
+				this.$.updated.setContent ( 'Updated ' + BoxNet.Utils.formatDate(fileInfo.updated) );
+				
+				
+				//Code added by Rakesh to handle 4423 issue
+				
+				if(fileInfo.size >= 1024*1024*1024){
+					this.$.sizeInfo.setContent (Math.ceil (fileInfo.size / (1024*1024*1024))+ ' GB');
+				}else if(fileInfo.size>= 1024*1024){
+					this.$.sizeInfo.setContent (Math.ceil (fileInfo.size / (1024*1024))+ ' MB');
+				}else if(fileInfo.size>= 1024){
+					this.$.sizeInfo.setContent (Math.ceil (fileInfo.size / 1024)+ ' KB');
+				}else{
+					this.$.sizeInfo.setContent (Math.ceil (fileInfo.size)+ ' B');
+				}
+				
+				//Code commented by Rakesh to handle 4423 issue
+				//this.$.sizeInfo.setContent (Math.ceil (fileInfo.size / 1024)+ ' KB');
+				
+				this.$.detailIcon.setClassName("detail-icon-file");
+				var filePathInfo = BoxNet.Utils.splitFilePath (fileInfo.name);
+				if ('fileExtension' in filePathInfo)
+					this.$.icon.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 												(filePathInfo.fileExtension) );
+				else
+					this.$.icon.setSrc ( 'images/small-icons/generic.png' );
+			}
+        
+			return true;
+        }
+		
+		return false;
+    },
+    
+    //Begin    
+    uploadFileList_onSetupRow: function(inSender, inIndex) {
+		var countItems = this.arrayOfUploadFilesObj.length;	
+		for(var i=0;i<countItems;i++){
+			//console.log("uploadFileList_onSetupRow" +this.arrayOfUploadFilesObj[i].fileName);
+		}
+		
+        if (inIndex >= 0 && inIndex < countItems) {
+        	//console.log("in loop" +this.arrayOfUploadFilesObj[inIndex]);
+        	var filePathInfo = BoxNet.Utils.splitFilePath (this.arrayOfUploadFilesObj									[inIndex].localFilePath);
+				if ('fileExtension' in filePathInfo)
+					this.$.iconForUploadFile.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 										(filePathInfo.fileExtension) );
+				else
+					this.$.iconForUploadFile.setSrc ( 'images/small-icons/generic.png' );
+        	//this.$.iconForUploadFile.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 									(this.arrayOfUploadFilesObj											[inIndex].ext) );
+        	this.$.slecetedFileName.setContent (this.arrayOfUploadFilesObj[inIndex].fileName);
+        	this.$.userSelectedName.setValue (this.arrayOfUploadFilesObj[inIndex].fileName);
+        	this.$.uploadAsLabel.setContent ("Upload As:");
+        	return true;
+        }
+        return false;
+    },
+    
+    uploadFileListConflict_onSetupRow: function(inSender, inIndex) {
+		var countItems = this.uploadFileNamesAlreadyExistsArray.length;	
+        if (inIndex >= 0 && inIndex < countItems) {
+        //console.log("local filePath" +this.uploadFileNamesAlreadyExistsArray[inIndex].localFilePath);
+        var filePathInfo = BoxNet.Utils.splitFilePath (this.uploadFileNamesAlreadyExistsArray						[inIndex].localFilePath);
+				if ('fileExtension' in filePathInfo)
+					this.$.iconForUploadFileConflict.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 								(filePathInfo.fileExtension) );
+				else
+					this.$.iconForUploadFile.setSrc ( 'images/small-icons/generic.png' );
+
+        //this.$.iconForUploadFileConflict.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 																			(this.uploadFileNamesAlreadyExistsArray																	[inIndex].ext) );
+        	this.$.slecetedFileNameConflict.setContent (this.uploadFileNamesAlreadyExistsArray							[inIndex].fileName);
+        	return true;
+        }
+        return false;
+    },
+    
+    uploadFileListError_onSetupRow: function(inSender, inIndex) {
+		var countItems = this.arrayOfUploadFailedFilesObj.length;	
+        if (inIndex >= 0 && inIndex < countItems) {
+         var filePathInfo = BoxNet.Utils.splitFilePath (this.arrayOfUploadFailedFilesObj								[inIndex].localFilePath);
+				if ('fileExtension' in filePathInfo)
+					this.$.iconForUploadFileError.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 								(filePathInfo.fileExtension) );
+				else
+					this.$.iconForUploadFile.setSrc ( 'images/small-icons/generic.png' );
+        			//this.$.iconForUploadFileError.setSrc ( BoxNet.Utils.getFileTypeSmallIconUrl 																		(this.arrayOfUploadFailedFilesObj							[inIndex].ext) );
+        			this.$.slecetedFileNameError.setContent (this.arrayOfUploadFailedFilesObj									[inIndex].fileName);
+        		return true;
+        }
+        return false;
+    },  
+    
+    filePicker_handleResult: function (inSender, inResult) {
+		// close the file picker first
+		inSender.close ();
+		// check if no file was choosen
+		if (inResult.length == 0)
+			return;
+			
+		//Flushing already exisitng array elements
+		if(this.arrayOfUploadFilesObj.length > 0){
+			//console.log("flushing uploadFileArray");
+		  this.arrayOfUploadFilesObj.length = 0; 
+		}
+		
+		if(this.uploadFileNamesAlreadyExistsArray.length > 0){
+			//console.log("flushing uploadFileNamesAlreadyExistsArray");
+		  this.uploadFileNamesAlreadyExistsArray.length = 0; 
+		}
+		
+		if(this.arrayOfUploadFailedFilesObj.length > 0){
+			//console.log("flushing uploadFileNamesAlreadyExistsArray");
+		  this.arrayOfUploadFailedFilesObj.length = 0; 
+		}	
+
+			
+		for(var i = 0; i<inResult.length;i++){
+		this.filePath = inResult[i].fullPath;
+		
+		var PATH_SEPARATOR = '/';
+		var EXTENSION_SEPARATOR = '.';
+		// search for the last path separator from the file path
+		// e.g. /media/internal/downloads/boxnet/test.txt; / before test.txt
+		var indexForFP = this.filePath.lastIndexOf (PATH_SEPARATOR);
+		
+				
+		// extract the file name
+		var filePickerSelectedFileName;
+		var filePickerSelectedFileTitle;
+		var filePickerSelectedFileExt;
+		
+		filePickerSelectedFileName = indexForFP > 0 ? this.filePath.substr(indexForFP + 1) : 													this.filePath;
+		
+		var index = filePickerSelectedFileName.lastIndexOf (EXTENSION_SEPARATOR);
+		
+		if (index > 0) {
+			filePickerSelectedFileTitle = filePickerSelectedFileName.substr (0, index);
+			filePickerSelectedFileExt = filePickerSelectedFileName.substr (index + 1);
+		} else {
+			filePickerSelectedFileTitle = filePickerSelectedFileName;
+			filePickerSelectedFileExt = null;
+		}
+
+		var obj = {localFilePath:inResult[i].fullPath, replace:'false', 													   isParentId:true, parentID:this.getFolderInfo().id, isFileId:false, 									   filedId:"noFile", isNewVersion:false, fileName:filePickerSelectedFileName, 							   ext:filePickerSelectedFileExt};
+		this.arrayOfUploadFilesObj.push (obj);
+		}
+		for(var i=0;i<this.arrayOfUploadFilesObj.length;i++){
+		console.log("arrayOfUploadFilesObj=>" +this.arrayOfUploadFilesObj[i].fileName);
+		}
+		
+		this.$.fileUploadPopup.openAtCenter ();
+		if(this.folderId == '0'){
+			this.parentFolderName = "Upload to 'All Files'";
+		}else{
+			this.parentFolderName = "Upload to '"+this.folderData.parentName +"'";
+		}
+		
+		this.$.headerForFileUploadList.setContent(this.parentFolderName);
+		
+		//rendering the repeater to reflect the array of filenames
+		this.$.uploadFileList.render();
+	},
+
+		
+	uploadPopUpBtn_Tapped: function(){
+		var countFileNamesArray = this.arrayOfUploadFilesObj.length;
+		
+	   	for(var k=0;k<countFileNamesArray;k++){
+	    	for(var l=0; l<this.countFolders;l++){
+	    		var folderInfo = this.folderData.subFolders[l];
+	    		//console.log("folderInfo:" +folderInfo.name);
+	    		if(this.arrayOfUploadFilesObj[k].fileName == folderInfo.name){
+	    			//console.log("File name exists from folders");
+	    			this.uploadFileNamesAlreadyExistsArray.push(this.arrayOfUploadFilesObj[k]);
+	    			break;
+	    		}else{
+	    			continue;
+	    		}
+	    	}
+	    }
+	    
+	    for(var i=0;i<countFileNamesArray;i++){
+	    	for(var j=0; j<this.countFiles;j++){
+	    		var fileInfo = this.folderData.files [j];
+	    		//console.log("fileInfo:" +fileInfo.name);
+	    		if(this.arrayOfUploadFilesObj[i].fileName == fileInfo.name){
+	    			this.uploadFileNamesAlreadyExistsArray.push(this.arrayOfUploadFilesObj[i]);
+	    			//console.log("File name exists from files");
+	    			continue;
+	    		}else{
+	    			continue;
+	    		}
+	    	}
+		}
+		
+		if(this.uploadFileNamesAlreadyExistsArray.length == 0){
+		
+			for(var i = 0; i<this.arrayOfUploadFilesObj.length; i++){
+				this.$.uploadFileList.controlsToRow(i);
+			}
+			this.$.fileUploadPopup.close ();
+			
+			if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+				this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 												 title:"No Internet Connection" } );
+			}else{
+		
+			var uploadManager = BoxNet.Tasks.getUploadManager ();
+			// listen for download events
+			uploadManager.onUploadComplete = "uploadFile_onUploadComplete";
+			uploadManager.setEventTarget (this);
+			uploadManager.setUploadFileArrayObj(this.arrayOfUploadFilesObj);
+			uploadManager.initialiseUpload();
+			}
+		}else{
+			this.$.fileUploadPopupConflict.openAtCenter ();
+			
+			if(this.folderId == '0'){
+				this.parentFolderName = "Upload to 'All Files'";
+			}else{
+				this.parentFolderName = "Upload to '"+this.folderData.parentName +"'";
+			}
+		
+			this.$.headerForFileUploadListConflict.setContent(this.parentFolderName);
+			//console.log("uploadFileNamesAlreadyExistsArray:" +this.uploadFileNamesAlreadyExistsArray);
+			this.$.uploadFileListConflict.render();
+		}
+	},
+	
+	
+	uploadAsCopyBtn_Tapped: function(){
+		//console.log("uploadAsCopyBtn_Tapped");
+		for(var i = 0; i<this.uploadFileNamesAlreadyExistsArray.length; i++){
+			for(var j=0;j<this.arrayOfUploadFilesObj.length;j++){
+				if(this.uploadFileNamesAlreadyExistsArray[i].fileName==this.arrayOfUploadFilesObj						[j].fileName){
+					this.arrayOfUploadFilesObj[j].replace = false;
+					//console.log("replace:" +this.arrayOfUploadFilesObj[j].replace);
+					continue;
+				}else{
+					continue;
+				}
+			}
+		}
+		
+		for(var k=0;k<this.arrayOfUploadFilesObj.length;k++){
+		//console.log("replace:" +this.arrayOfUploadFilesObj[k].replace);
+		}
+
+		this.$.fileUploadPopupConflict.close ();
+		this.$.fileUploadPopup.close ();
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+				this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 												 title:"No Internet Connection" } );
+		}else{
+			var uploadManager = BoxNet.Tasks.getUploadManager ();
+			// listen for download events
+			uploadManager.onUploadComplete = "uploadFile_onUploadComplete";
+			uploadManager.setEventTarget (this);
+			uploadManager.setUploadFileArrayObj(this.arrayOfUploadFilesObj);
+			uploadManager.initialiseUpload();
+		}
+	},
+	
+	overWriteBtn_Tapped: function(){
+		//console.log("overWriteBtn_Tapped");
+		for(var i = 0; i<this.uploadFileNamesAlreadyExistsArray.length; i++){
+			for(var j=0;j<this.arrayOfUploadFilesObj.length;j++){
+				if(this.uploadFileNamesAlreadyExistsArray[i].fileName==this.arrayOfUploadFilesObj							[j].fileName){
+					this.arrayOfUploadFilesObj[j].replace = true;
+					//console.log("replace:" +this.arrayOfUploadFilesObj[j].replace);
+					continue;
+				}else{
+					//console.log("no match found");
+					continue;
+				}
+			}
+		}
+		
+		
+		for(var k=0;k<this.arrayOfUploadFilesObj.length;k++){
+		//console.log("replace:" +this.arrayOfUploadFilesObj[k].replace);
+		}
+		this.$.fileUploadPopupConflict.close ();
+		this.$.fileUploadPopup.close ();
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+				this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 												 title:"No Internet Connection" } );
+		}else{
+			var uploadManager = BoxNet.Tasks.getUploadManager ();
+			// listen for download events
+			uploadManager.onUploadComplete = "uploadFile_onUploadComplete";
+			uploadManager.setEventTarget (this);
+			uploadManager.setUploadFileArrayObj(this.arrayOfUploadFilesObj);
+			uploadManager.initialiseUpload();
+		}
+	},
+	
+	tryAgainBtn_Tapped: function(){
+		//console.log("tryAgainBtn_Tapped");
+		this.$.fileUploadPopupError.close ();
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+				this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 												 title:"No Internet Connection" } );
+		}else{
+			var uploadManager = BoxNet.Tasks.getUploadManager ();
+			// listen for download events
+			uploadManager.onUploadComplete = "uploadFile_onUploadComplete";
+			uploadManager.setEventTarget (this);
+			uploadManager.setUploadFileArrayObj(this.arrayOfUploadFailedFilesObj);
+			uploadManager.initialiseUpload();
+		}
+	},
+	
+	cancelBtn_Tapped: function () {
+		this.$.fileUploadPopup.close ();
+	},
+
+	errorCancelBtn_Tapped: function(){
+		//console.log("tryAgainBtn_Tapped");
+		this.$.fileUploadPopupError.close ();
+		
+	},
+	
+	conflictCancelBtn_Tapped: function () {
+		//console.log("conflictCancelBtn_Tapped");
+		if(this.uploadFileNamesAlreadyExistsArray.length>0){
+			this.uploadFileNamesAlreadyExistsArray.length = 0;
+		}
+		this.$.fileUploadPopupConflict.close ();
+		this.$.fileUploadPopup.close ();
+	},
+	
+	cancelButton_Tapped: function () {
+		this.$.uploadPopup.close ();
+	},
+
+	uploadFile_onUploadComplete: function (inSender,failedArray) {
+		//console.log("uploadFile_onUploadComplete");
+		if(failedArray.length>0){
+			//console.log("uploadFile_onUploadComplete" +failedArray);
+			for(var i=0; i<failedArray.length;i++)
+				this.arrayOfUploadFailedFilesObj.push(failedArray[i]);
+		
+				this.$.fileUploadPopupError.openAtCenter ();
+				
+				if(this.folderId == '0'){
+				this.parentFolderName = "Upload to 'All Files'";
+				}else{
+				this.parentFolderName = "Upload to '"+this.folderData.parentName +"'";
+				}
+		
+				this.$.headerForFileUploadListError.setContent(this.parentFolderName);
+				//rendering the repeater to reflect the array of filenames
+				this.$.uploadFileListError.render();
+		}else{
+			//console.log("All Files downloaded successfully");
+			this.refreshList ();
+		}
+	},
+	
+	//End
+
+    
+    doAdd: function (inSender) {
+		/*
+		var offset = inSender.getOffset();		
+		offset.top-= 100;
+		offset.left-= 20;
+		this.$.addPopupMenu.openNear ( offset);	
+		*/
+		var offset = inSender.getOffset();
+		//offset.top = -53;
+		//offset.left = -40;
+		
+		//Code added to handle issue 4430
+		//Uncomment if
+		offset.top = -97;
+		offset.left = -40;
+		this.$.addPopupMenu.openAtControl(inSender,offset);
+		
+	},
+			
+	doUpload: function (inSender) {
+		/*
+		var offset = inSender.getOffset();
+		offset.top-= 100;
+		offset.left-= 20;
+		this.$.uploadPopupMenu.openNear ( offset);	
+		*/
+		var offset = inSender.getOffset();
+		offset.top = -53;
+		offset.left = -50;
+		
+		this.$.uploadPopupMenu.openAtControl(inSender,offset);
+		
+	},
+	
+	doShare: function() {
+		// get the selected item info from the active folder pane
+		//Commented by Rakesh
+		//To handle share functionality other than "All Files"
+		/*
+		this.shareItemInfo = this.getSelectedItemInfo ();
+	
+		var apiURL = BoxNet.Api.publicShareUrl (
+			BoxNet.Globals.authToken, 
+			this.shareItemInfo.isFolder ? 'folder' : 'file', 
+			this.shareItemInfo.info.id,
+			 " ", 
+			 " ",
+			 " ");
+		*/
+		
+		//Added To handle share functionality other than "All Files"
+		//Comment below snippet if share functionality needs to be reverted
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+		this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), title:"No 										Internet Connection" } );
+		}else{
+		// Box v2: set shared link via PUT
+		var apiURL = BoxNet.Api.publicShareUrl(BoxNet.Globals.authToken, 'folder', this.folderData.parentId);
+		BoxNet.Api.putCall(apiURL, { shared_link: { access: 'open' } }, this, 'share_CallBack');
+		}
+	},
+		
+	// create folder 
+	addMenuItemTapped: function (inSender) {
+		this.$.addPopupMenu.close ();
+		
+		switch (inSender.index) {
+		case 'folder': 
+			this.$.createFolderDlg.openAtCenter ();
+			break;
+			
+		case 'video':
+			this.$.msgBox.showMessage ( { message: 'Camera App is not available' } );
+			break;
+			
+		case 'audio':
+			this.$.msgBox.showMessage ( {message: 'Audio App is not available'  } );
+			break;
+			
+		case 'photo':
+			this.$.msgBox.showMessage ( { message: 'Camera App is not available' } );
+			break;
+			
+		default:
+			return;
+		}		
+	},
+	
+	uploadMenuItemClick: function (inSender) {
+		this.$.uploadPopupMenu.close ();
+		
+		//Commented by Rakesh
+		
+		//Todo:Uncomment below snippet If multiple upload is allowed
+		
+		//this.$.filePicker.setAllowMultiSelect(true);
+		
+		//Todo:Comment below snippet If multiple upload is allowed
+		
+		this.$.filePicker.setAllowMultiSelect(false);
+		
+		
+		switch (inSender.index) {
+		case 'doc': 
+			this.$.filePicker.setFileType (['document']);
+			this.$.filePicker.pickFile ();
+			break;
+			
+		case 'photo':
+			this.$.filePicker.setFileType (['image']);
+			this.$.filePicker.pickFile ();
+			break;
+			
+		case 'audio':
+			this.$.filePicker.setFileType (['audio']);
+			this.$.filePicker.pickFile ();
+			break;
+			
+		case 'video':
+			this.$.filePicker.setFileType (['video']);
+			this.$.filePicker.pickFile ();
+			break;
+			
+		default:
+			return;
+		}
+	},
+	
+	createFolderDlg_onOk: function (inSender, inFolderName, inShareFlag) {
+		this.createNewFolder (inFolderName, inShareFlag);
+	},
+	
+	uploadFileDlg_onUploadComplete: function (inSender) {
+		this.refreshList ();
+	},
+			
+	// REST Api callbacks...
+	countAllFilesInFolder: function (inFolder) {
+		var count = inFolder.files.length;
+		for (var i in inFolder.subFolders) {
+			count+= this.countAllFilesInFolder (inFolder.subFolders[i]);
+		}		
+		inFolder.countAllFiles = count;
+		return count;
+	},
+	
+	//Function:Added to handle odering folders
+	sortFoldersByCollobration: function (inFolder) {
+		var tempFolder0 = [];
+		var tempFolder1 = [];
+		for(var i=0; i<this.countFolders;i++){
+			if(inFolder.subFolders[i].has_collaborators == '1'){
+			 	tempFolder1.push(inFolder.subFolders[i]);
+			}else{
+				tempFolder0.push(inFolder.subFolders[i]);
+			}
+		}
+		if(this.folderData.subFolders.length>0){
+		this.folderData.subFolders.length = 0;
+		}
+		for(var i=0;i<tempFolder1.length;i++){
+			this.folderData.subFolders.push(tempFolder1[i]);
+		}
+		for(var i=0;i<tempFolder0.length;i++){
+			this.folderData.subFolders.push(tempFolder0[i]);
+		}
+	},
+	
+	getAccountTree_CallBack: function (xhr) {
+		if (this.getComponents().length == 0)
+			return;
+			
+		try {
+		if (this.$.spinner)
+			this.$.spinner.hide ();
+		
+		// save response data in our instance variable
+	    var response = BoxNet.Api.parseGetAccountTreeResponse (xhr.responseXML);
+	    //alert("response:" +enyo.json.stringify(response));
+	   				
+		if (response.status == 'listing_ok') {
+			this.folderData = response.folder;
+			this.countFiles = this.folderData.files.length;
+			this.countFolders = this.folderData.subFolders.length;
+			//this.countAllFilesInFolder (this.folderData);
+			
+			// code:Added to handle odering folders
+			this.sortFoldersByCollobration(this.folderData);
+		}
+		
+		if (this.countFiles + this.countFolders == 0)
+			this.$.noFilesLabel.show ();
+		else
+			this.$.noFilesLabel.hide ();
+		
+		// update the UI
+		this.$.folderList.render ();
+		this.$.folderList.resized ();
+		
+		BoxNet.fireEvent (this, this.onUpdate);		
+
+		}
+		catch (e) {
+			alert(e);
+		}
+	},
+	
+	creatFolder_CallBack: function (xhr) {
+		var response = BoxNet.Api.parseCreateFolderResponse (xhr.responseXML);
+		
+		if (response.status == 'create_ok'){
+			this.refreshList ();
+		}else{
+			this.$.msgBox.showMessage ( { message: BoxNet.localizedString(response.status),title: "Error" } );
+		}
+	},
+
+	share_CallBack: function (xhr) {
+		var response = BoxNet.Api.parsePublicShare (xhr.responseXML);
+		console.log ( enyo.json.stringify(response) );
+		//alert ( enyo.json.stringify(response) );
+		
+		if (response.status == 'share_ok') {
+			var sharedId = response.publicName;
+			var shareType = 'folder';			
+			//Commented by Rakesh
+			//Todo:Uncomment if share functionality needs to be reverted
+			//BoxNet.getApplication().emailShareLink (this.shareItemInfo.info.name, sharedId);	
+			
+			//Added:
+			//Todo:Comment if share functionality needs to be reverted
+			BoxNet.getApplication().emailShareLink (this.folderData.parentName, sharedId,shareType);
+					
+		} else {
+			this.$.msgBox.showMessage ( { message: BoxNet.localizedString(response.status),title: "Error" } );
+		}
+		
+		// destroy the share item info as we are done with it.
+		this.shareItemInfo = undefined;
+	},
+		
+	//* Service callbacks
+	mailOpenSuccess: function (inSender, inResp) {
+		console.log ('mail open success');
+	},
+	
+	mailOpenFailure: function (inSender, inResp) {
+		this.$.msgBox.showMessage ( { message: BoxNet.localizedString('email_app_failure'),title: "Error" } );
+		console.log ('mail open failure ' + enyo.json.stringify(inResp) );
+	}	
+});

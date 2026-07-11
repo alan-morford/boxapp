@@ -15,8 +15,10 @@ devkit/
 com.nizovn.qupzilla/
 
 # Original v1.0.21 IPK extraction artifacts kept for reference during
-# the restoration — not our code, not needed to build/understand this app
-source/
+# the restoration — not our code, not needed to build/understand this app.
+# Leading slash anchors this to the repo root only — without it this also
+# matches app/com.box.webos/source/, which is the actual app source code.
+/source/
 
 # Unrelated framework patch explored earlier, not part of this app
 google_oauth2_305_1-10.patch

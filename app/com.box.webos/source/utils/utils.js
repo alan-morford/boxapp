@@ -1,0 +1,344 @@
+// File path utilities
+BoxNet.Utils.splitFilePath = function (path) {
+	// Returned info object can contain following fields:	
+	// fileName:		file name only (with extension e.g. test.txt)
+	// fileTitle:		file title only (without extension e.g. test)
+	// fileExtension:	file extension only (without a period e.g. txt)
+	var info = {};
+	
+	var PATH_SEPARATOR = '/';
+		
+	var EXTENSION_SEPARATOR = '.';
+		
+	// search for the last path separator from the file path
+	// e.g. /media/internal/downloads/boxnet/test.txt; / before test.txt
+	var index = path.lastIndexOf (PATH_SEPARATOR);
+		
+	// extract the file name
+	info.fileName = index > 0 ? path.substr(index + 1) : path;
+	
+	// Extract the file title and extension from the file name
+	index = info.fileName.lastIndexOf (EXTENSION_SEPARATOR);
+	
+	if (index > 0) {
+		info.fileTitle = info.fileName.substr (0, index);
+		info.fileExtension = info.fileName.substr (index + 1);
+	} else {
+		info.fileTitle = info.fileName;
+	}
+	
+	return info;
+}
+
+BoxNet.Utils._fileTypeIcons = [
+	'7z.png', 'gdoc.png',			'mpp.png',			'rar-76.png',
+	'ai.png', 'generic.png',		'msg.png',			'rar.png',
+	'app.png', 'gif.png',			'odp.png',			'raw.png',
+	'asp.png', 'gpresentation.png',	'ods.png',			'rtf.png',
+	'avi.png', 'gspreadsheet.png',	'odt.png',			'sql.png',
+	'bat.png', 'html.png',			'ogg.png',			'svg.png',
+	'bmp.png', 'indd.png',			'otf.png',			'swf.png',
+	'cdr.png', 'iso.png',			'pdd.png',			'tiff.png',
+	'css.png', 'jpeg.png',			'pdf.png',			'tt.png',
+	'csv.png', 'jpg.png',			'php.png',			'ttf.png',
+	'dmg.png', 'js.png',			'png.png',			'txt.png',
+	'doc.png', 'jsp.png',			'ppt.png',			'vsd.png',
+	'dwf.png', 'midi.png',			'psb.png',			'wav.png',
+	'dwg.png', 'mind.png',			'psd.png',			'webdoc.png',
+	'eps.png', 'mm.png',			'qbb.png',			'wma.png',
+	'exe.png', 'mmap.png',			'qfx.png',			'wmv.png',
+	'fla.png', 'mov.png',			'qif.png',			'wpd.png',
+	'flv.png', 'mp3.png',			'qt.png',			'xls.png',
+	'fnt.png', 'mp4.png',			'ra.png',			'xml.png',
+	'fon.png', 'mpeg.png',			'ram.png',			'zip.png'
+];
+
+// Returns the relative URL of the icon image for the specified file type
+BoxNet.Utils.getFileTypeSmallIconUrl = function (fileExtension) {
+	var name = fileExtension.toLowerCase() + '.png';
+	for (var i=0; i < BoxNet.Utils._fileTypeIcons.length; i++) {
+		if (name == BoxNet.Utils._fileTypeIcons[i]) {
+			return 'images/small-icons/' + name;
+		}
+	}
+	
+	return 'images/small-icons/generic.png';
+}
+
+BoxNet.Utils.getFileTypeLargeIconUrl = function (fileExtension) {
+	var name = fileExtension.toLowerCase() + '.png';
+	for (var i=0; i < BoxNet.Utils._fileTypeIcons.length; i++) {
+		if (name == BoxNet.Utils._fileTypeIcons[i]) {
+			return 'images/large-icons/' + name;
+		}
+	}
+	
+	return 'images/large-icons/generic.png';
+}
+
+BoxNet.Utils.getFilePreviewDefaultImageUrl = function () {
+	return 'images/large-icons/generic.png';
+}
+
+//* Map of file extensions and associated web os apps
+BoxNet.Utils._appIds = {
+	"txt":	"com.quickoffice.webos",
+	"doc":	"com.quickoffice.webos",
+	"xls":	"com.quickoffice.webos",
+	"ppt":	"com.quickoffice.webos",
+	"docx":	"com.quickoffice.webos",
+	"xlsx":	"com.quickoffice.webos",
+	"pptx":	"com.quickoffice.webos",
+	"rtf": "com.quickoffice.webos",
+	
+	"pdf":	"com.quickoffice.ar",
+	
+	"jpg":	"com.palm.app.photos",
+	"gif":	"com.palm.app.photos",
+	"png":	"com.palm.app.photos",
+	"bmp":	"com.palm.app.photos",
+	
+	"mp3":	"com.palm.app.streamingmusicplayer",
+	"wmv":	"com.palm.app.musicplayer",
+	"ogg":	"com.palm.app.musicplayer",
+	"mp4":	"com.palm.app.videoplayer"
+}
+
+//* Map of mime types
+BoxNet.Utils._mimeTypes = {
+	"3gp": "video/3gpp",
+	"a": "application/octet-stream",
+	"aab": "application/x-authorware-bin",
+	"aam": "application/x-authorware-map",
+	"aas": "application/x-authorware-seg",
+	"ai": "application/postscript",
+	"aif": "audio/x-aiff",
+	"aifc": "audio/x-aiff",
+	"aiff": "audio/x-aiff",
+	"amr": "audio/amr",
+	"asc": "text/plain",
+	"asf": "video/x-ms-asf",
+	"asx": "video/x-ms-asf",
+	"au": "audio/basic",
+	"avi": "video/x-msvideo",
+	"bcpio": "application/x-bcpio",
+	"bin": "application/octet-stream",
+	"bmp": "image/bmp",
+	"cdf": "application/x-netcdf",
+	"class": "application/x-java-vm",
+	"cpio": "application/x-cpio",
+	"cpt": "application/mac-compactpro",
+	"crl": "application/x-pkcs7-crl",
+	"crt": "application/x-x509-ca-cert",
+	"csh": "application/x-csh",
+	"css": "text/css",
+	"csv": "text/csv",
+	"dcr": "application/x-director",
+	"dir": "application/x-director",
+	"djv": "image/vnd.djvu",
+	"djvu": "image/vnd.djvu",
+	"dll": "application/octet-stream",
+	"dms": "application/octet-stream",
+	"doc": "application/msword",
+	"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	"dtd": "text/xml",
+	"dump": "application/octet-stream",
+	"dvi": "application/x-dvi",
+	"dxr": "application/x-director",
+	"eps": "application/postscript",
+	"etx": "text/x-setext",
+	"exe": "application/octet-stream",
+	"ez": "application/andrew-inset",
+	"fgd": "application/x-director",
+	"fh": "image/x-freehand",
+	"fh4": "image/x-freehand",
+	"fh5": "image/x-freehand",
+	"fh7": "image/x-freehand",
+	"fhc": "image/x-freehand",
+	"gif": "image/gif",
+	"gdoc": "text/html",
+	"gsheet": "application/vnd.ms-excel",
+	"gtar": "application/x-gtar",
+	"hdf": "application/x-hdf",
+	"hqx": "application/mac-binhex40",
+	"htm": "text/html",
+	"html": "text/html",
+	"ice": "x-conference/x-cooltalk",
+	"ief": "image/ief",
+	"iges": "model/iges",
+	"igs": "model/iges",
+	"iv": "application/x-inventor",
+	"jad": "text/vnd.sun.j2me.app-descriptor",
+	"jar": "application/java-archive",
+	"java": "text/java",
+	"jfif": "image/jpeg",
+	"jpe": "image/jpeg",
+	"jpeg": "image/jpeg",
+	"jpg": "image/jpeg",
+	"js": "application/x-javascript",
+	"kar": "audio/midi",
+	"latex": "application/x-latex",
+	"lha": "application/octet-stream",
+	"lzh": "application/octet-stream",
+	"m3u": "audio/x-mpegurl",
+	"m4a": "audio/x-m4a",
+	"man": "application/x-troff-man",
+	"mathml": "application/mathml+xml",
+	"me": "application/x-troff-me",
+	"mesh": "model/mesh",
+	"mid": "audio/midi",
+	"midi": "audio/midi",
+	"mif": "application/vnd.mif",
+	"mime": "message/rfc822",
+	"mml": "application/mathml+xml",
+	"mov": "video/quicktime",
+	"movie": "video/x-sgi-movie",
+	"mp2": "audio/mpeg",
+	"mp3": "audio/mpeg",
+	"mp4": "video/mp4",
+	"mpe": "video/mpeg",
+	"mpeg": "video/mpeg",
+	"mpg": "video/mpeg",
+	"mpga": "audio/mpeg",
+	"ms": "application/x-troff-ms",
+	"msh": "model/mesh",
+	"mv": "video/x-sgi-movie",
+	"mxu": "video/vnd.mpegurl",
+	"nc": "application/x-netcdf",
+	"o": "application/octet-stream",
+	"oda": "application/oda",
+	"odt": "application/vnd.oasis.opendocument.text",
+	"ods": "application/vnd.oasis.opendocument.spreadsheet",
+	"odp": "application/vnd.oasis.opendocument.presentation",
+	"ogg": "application/x-ogg",
+	"pac": "application/x-ns-proxy-autoconfig",
+	"pbm": "image/x-portable-bitmap",
+	"pdb": "chemical/x-pdb",
+	"pdf": "application/pdf",
+	"pgm": "image/x-portable-graymap",
+	"pgn": "application/x-chess-pgn",
+	"php": "text/php",
+	"png": "image/png",
+	"pnm": "image/x-portable-anymap",
+	"ppm": "image/x-portable-pixmap",
+	"ppt": "application/vnd.ms-powerpoint",
+	"pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+	"ps": "application/postscript",
+	"psd": "image/psd",
+	"qt": "video/quicktime",
+	"ra": "audio/x-realaudio",
+	"ram": "audio/x-pn-realaudio",
+	"ras": "image/x-cmu-raster",
+	"rdf": "application/rdf+xml",
+	"rgb": "image/x-rgb",
+	"rm": "audio/x-pn-realaudio",
+	"roff": "application/x-troff",
+	"rpm": "audio/x-pn-realaudio-plugin",
+	"rss": "application/rss+xml",
+	"rtf": "text/rtf",
+	"rtx": "text/richtext",
+	"sgm": "text/sgml",
+	"sgml": "text/sgml",
+	"sh": "application/x-sh",
+	"shar": "application/x-shar",
+	"silo": "model/mesh",
+	"sit": "application/x-stuffit",
+	"skd": "application/x-koan",
+	"skm": "application/x-koan",
+	"skp": "application/x-koan",
+	"skt": "application/x-koan",
+	"smi": "application/smil",
+	"smil": "application/smil",
+	"snd": "audio/basic",
+	"so": "application/octet-stream",
+	"spl": "application/x-futuresplash",
+	"sql": "text/sql",
+	"src": "application/x-wais-source",
+	"stc": "application/vnd.sun.xml.calc.template",
+	"std": "application/vnd.sun.xml.draw.template",
+	"sti": "application/vnd.sun.xml.impress.template",
+	"stw": "application/vnd.sun.xml.writer.template",
+	"sv4cpio": "application/x-sv4cpio",
+	"sv4crc": "application/x-sv4crc",
+	"svg": "image/svg+xml",
+	"svgz": "image/svg+xml",
+	"swf": "application/x-shockwave-flash",
+	"sxc": "application/vnd.sun.xml.calc",
+	"sxd": "application/vnd.sun.xml.draw",
+	"sxg": "application/vnd.sun.xml.writer.global",
+	"sxi": "application/vnd.sun.xml.impress",
+	"sxm": "application/vnd.sun.xml.math",
+	"sxw": "application/vnd.sun.xml.writer",
+	"t": "application/x-troff",
+	"tar": "application/x-tar",
+	"tcl": "application/x-tcl",
+	"tex": "application/x-tex",
+	"texi": "application/x-texinfo",
+	"texinfo": "application/x-texinfo",
+	"tif": "image/tiff",
+	"tiff": "image/tiff",
+	"tr": "application/x-troff",
+	"tsp": "application/dsptype",
+	"tsv": "text/tab-separated-values",
+	"txt": "text/plain",
+	"ustar": "application/x-ustar",
+	"vcd": "application/x-cdlink",
+	"vrml": "model/vrml",
+	"vx": "video/x-rad-screenplay",
+	"wav": "audio/x-wav",
+	"wax": "audio/x-ms-wax",
+	"wbmp": "image/vnd.wap.wbmp",
+	"wbxml": "application/vnd.wap.wbxml",
+	"wm": "video/x-ms-wm",
+	"wma": "audio/x-ms-wma",
+	"wmd": "application/x-ms-wmd",
+	"wml": "text/vnd.wap.wml",
+	"wmlc": "application/vnd.wap.wmlc",
+	"wmls": "text/vnd.wap.wmlscript",
+	"wmlsc": "application/vnd.wap.wmlscriptc",
+	"wmv": "video/x-ms-wmv",
+	"wmx": "video/x-ms-wmx",
+	"wmz": "application/x-ms-wmz",
+	"wpd": "application/wordperfect",
+	"wrl": "model/vrml",
+	"wsrc": "application/x-wais-source",
+	"wvx": "video/x-ms-wvx",
+	"xbm": "image/x-xbitmap",
+	"xht": "application/xhtml+xml",
+	"xhtml": "application/xhtml+xml",
+	"xls": "application/vnd.ms-excel",
+	"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"xml": "text/xml",
+	"xpm": "image/x-xpixmap",
+	"xsl": "text/xml",
+	"xwd": "image/x-xwindowdump",
+	"xyz": "chemical/x-xyz",
+	"zip": "application/zip",
+	"webdoc": "text/html"
+};
+	
+//* Returns the mime-type based on file extension.
+BoxNet.Utils.getMimeType = function (fileExtension) {
+	if (fileExtension in BoxNet.Utils._mimeTypes) {
+		return BoxNet.Utils._mimeTypes[fileExtension];
+	}
+	
+	return 'application/octet-stream';
+}
+
+//* Returns the app-id used to open a file extension
+BoxNet.Utils.getAppIdForFileExt = function (fileExtension) {
+	if (fileExtension in BoxNet.Utils._appIds) {
+		return BoxNet.Utils._appIds[fileExtension];
+	}
+	
+	// return default app id...
+	return BoxNet.BROWSER_APP_ID;
+}
+
+
+// Checks if mime type is image based on passed extension
+BoxNet.Utils.isImageType = function (fileExtension) {
+	var mimeType = BoxNet.Utils.getMimeType (fileExtension);
+	return (mimeType.indexOf ('image/') == 0);
+}
