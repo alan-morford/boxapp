@@ -1,0 +1,1170 @@
+/* Login Page styling*/
+
+.boxnet   .homePage {
+	background: url(../images/home-Bg.png) 0px 0 no-repeat;
+	background-color: black;
+	//background-position-y:0;
+
+	
+	//width:1024px;
+	//height:743px;
+	//border:solid 1px red;
+}
+
+
+
+/*
+.loginFormsPane{left:53% !important;}
+.videoPreview{left:21% !important;}
+*/
+
+
+
+.boxnet   .loginFormsPane{
+position:absolute; left: 520px; top:150px;
+
+}
+
+.boxnet   .registerTabOption{	
+	-webkit-border-image:none !important;
+	background: url(../images/login_tab_register.png) -178px 0px; 
+	width:151px!important;
+	height:43px!important;
+	color:#FFF;
+	border:0 none!important;
+	padding-left:0px!important;
+	padding-right:0px!important;
+	font-weight:bold;
+	overflow:hidden;
+}
+.boxnet   #homePage_forms_registerOption.enyo-button-depressed{
+	background: url(../images/login_tab_register.png) 0% 0%; 
+	-webkit-border-image:none !important;
+	width:151px!important;
+	height:43px!important;
+	border:0 none!important;
+	padding-left:0px!important;
+	padding-right:0px!important;
+	overflow:hidden;
+}
+.boxnet   .loginTabOption{
+	background: url(../images/login_tab_login.png) 0% 0%; 
+	-webkit-border-image:none !important;
+	color:#FFF;
+	width:151px!important;
+	height:43px!important;
+	border:0 none!important;
+	padding-left:0px!important;
+	padding-right:0px!important;
+	font-weight:bold;
+	overflow:hidden;
+}
+.boxnet   #homePage_forms_loginOption.enyo-button-depressed{
+	background: url(../images/login_tab_login.png) 178px 0px; 
+	-webkit-border-image:none !important;
+	width:151px!important;
+	height:43px!important
+	border:0 none!important;
+	padding-left:0px!important;
+	padding-right:0px!important;
+	overflow:hidden;
+}
+.boxnet   #homePage_forms_registerOption_caption,
+.boxnet   #homePage_forms_loginOption_caption{
+	font-size:16px;
+	line-height:30px;
+}
+.boxnet   .loginHeaderLabel{
+	font-size:14px;
+	color:#FFF;
+	margin:10px 10px 10px 22px;
+}
+.boxnet   .loginSubmitBtn{
+background: url(../images/button_login1.png)  no-repeat; 
+	background-color:none!important;
+    width: 324px;
+	height:47px;
+	padding:11px 0 0px 0px;
+	font-size:18px;
+	font-weight:bold;
+    color:#114368;
+    text-shadow:#cceaff 0 1px 0;
+	display:block;
+	
+	
+	-webkit-border-image:none !important;
+	margin:0px 17px 0px 16px;
+	// -webkit-box-shadow: #164062 0px 1px 4px;
+
+
+}
+.loginSubmitBtn:active
+{
+background: url(../images/button_login_pressed1.png) -2px -2px no-repeat; 
+color:#ffffff;
+text-shadow:#114368 0 1px 0;
+}
+.boxnet   .registrationBtn{
+	background: url(../images/button_create.png) -2px -2px no-repeat; 
+	background-color:none!important;
+	width:163px;
+	height:47px;
+	padding:11px 0 0px 0px;
+	font-size:18px;
+	font-weight:bold;
+    color:#114368;
+    text-shadow:#cceaff 0 1px 0;
+	display:block;
+	
+	
+	-webkit-border-image:none !important;
+	margin:0px 17px 0px 18px;
+	// -webkit-box-shadow: #164062 0px 1px 4px;
+}
+
+.registrationBtn:active{
+
+background: url(../images/button_create_pressed.png) -2px -2px no-repeat; 
+color:#ffffff;
+text-shadow:#114368 0 1px 0;
+
+}
+
+.registrationTermsOfService{
+color: #164062;
+font-size: 12px;
+margin-top: 7px;
+width: 140px;
+word-wrap: break-word;
+}
+.registrationTermsOfService > a
+{
+color:#164062 !important;
+}
+
+.boxnet   .header{
+	background: url(../images/header-Bg.png) repeat-x;
+	height:52px; 
+}
+.boxnet   .header .headerImage{
+	background: url(../images/logo.png) no-repeat transparent;
+	width:68px;
+	height:41px;
+	margin:5px 5px 5px 10px;
+	
+}
+.boxnet   .header .headerImage:active{
+background: url(../images/logo_press.png) no-repeat transparent;
+
+}
+
+.reagistrationHeaderLabel{
+font-size:14px;
+color:#ffffff;
+margin:12px 0px 0px 20px;
+
+}
+
+.boxnet   .paneForLoginRegistration{
+	
+	height:228px;
+	overflow:hidden;
+	width:356px;
+}
+.boxnet   .registrationForm,
+.boxnet   .loginForm,
+.boxnet   .loginFormsPane{
+	background:none!important;	
+	
+}
+
+
+.boxnet   #homePage_forms_registrationForm{
+	background: url(../images/../images/login_tab_register.png) 0px -47px!important;	
+	height:228px;
+	overflow:hidden;
+	width:356px;
+}
+.boxnet   .loginForm{
+	background: url(../images/login_tab_login.png) 0px -47px!important;	
+	height:228px;
+	overflow:hidden;
+	width:356px;
+}
+.boxnet   .headerSearchBtn{
+	background: url(../images/ic_search1.png) 0 -5px no-repeat; 
+	background-color:none!important;
+	width:41px;
+	height:33px;
+	padding:0px;
+	display:block;
+	text-indent:9999px;	
+	-webkit-border-image:none !important;
+	margin: 15px 0px 0px 10px;
+		
+}
+.headerSearchBtn:active{background: url(../images/ic_search_press.png) 0 -5px no-repeat; 
+
+}
+
+#mainView_header_breadCrumScroller{width:670px !important;}
+.headerSearchInput{padding-top:5px !important;margin:10px 2px 0 0 ;height:32px;}
+.headerSearchInput div{margin-top:-14px !important;}
+.headerSearchInput div div{margin-top:2px !important;}
+
+
+
+.boxnet   .loginInputDetails{
+	background: url(../images/login-inputs.png) no-repeat; 
+	width:322px;
+	height:81px;
+	margin:0px 15px 8px 17px;
+}
+.boxnet   #homePage_forms_loginForm_inputControls .enyo-input-input{
+	-webkit-border-image:none !important;
+	background:none!important;
+	border:0 none!important;
+	color:#767676;
+	font-size:14px;
+	line-height: 20px;
+	padding-left:8px;
+	font-weight:normal;
+}
+.boxnet   #homePage_forms_loginForm_inputControls .enyo-input.enyo-input-focus{
+	-webkit-border-image:none !important;
+	
+}
+
+
+
+
+
+/*  .boxnet   #mainView_header_path_item_0{
+	color:#FFF;
+	font-size: 16px;
+	margin:18px 0px 0px 15px;
+}  */
+
+.boxnet   .folderListContainer .folderListPane{
+	/*width:335px!important;*/
+}
+
+.boxnet   .folderListContainer .folderListPane .folderList .enyo-item.enyo-hflexbox{
+	/*background: url(../images/left-sidebar-Bg-items.png) no-repeat!important; */	
+	height:51px;
+	font-size: 15px;
+	position:relative;	
+	
+}
+
+
+.folderListPane{
+width:342px !important
+}
+
+.boxnet   .headerBreadCrum > div:first-child{
+padding: 18px 20px 0px 30px;
+color:#c4ddee;
+font-size:18px;
+background:url(../images/breadcrumb_arrow_bg.png) no-repeat right;
+margin-left:0px;
+
+}
+
+.boxnet   .headerBreadCrum > div{
+padding: 18px 35px 0px 40px;
+color:#c4ddee;
+font-size:18px;
+background:url(../images/breadcrumb_arrow_bg.png) no-repeat;
+background-position: right;
+margin-left:-15px;
+
+bxorder:solid 10px red !important}
+
+.boxnet .headerBreadCrum > div:first-child:active{background-image:url(../images/breadcrumb_arrow_bg_overlap.png),url(../images/breadcrumb_arrow_bg_press.png);
+background-position: -2px -2px,right;
+//background-color:#1a76b4;
+text-shadow:#DFF0FB 0 0 2px;
+color:white;
+border-bottom:solid 1px #075282;
+
+}
+
+
+.boxnet .headerBreadCrum > div:active{background-image:url(../images/breadcrumb_arrow_bg.png),url(../images/breadcrumb_arrow_bg_press.png);
+background-position: -106px -2px,right;
+//background-color:#1a76b4;
+text-shadow:#DFF0FB 0 0 2px;
+color:white;
+border-bottom:solid 1px #075282;
+
+}
+
+.itemName{
+	display:block;
+	clear:both;
+	width:210px;
+	font-weight:bold;
+	position: relative;
+	left:15px;
+	top:-2px;
+	//text-transform:capitalize;
+	text-overflow:ellipsis !important;
+	overflow:hidden;
+	height:20px;
+	white-space:pre;
+
+
+}
+.updated{
+	font-size:12px;
+	color:#666;
+	clear:both;
+	display:block;
+	position:absolute;
+	top:28px;
+	margin-left:-194px;
+	white-space:pre;
+
+}   
+icon{height:50px;}
+
+.path{
+display:block;
+margin:0 0 0px 10px;
+
+}
+
+.folderListVirtualCell{
+	height:50px;
+	-webkit-box-pack:start !important;
+	-webkit-box-align:stretch !important;
+}
+
+/*.folderListVirtualCell:active{background:url(../images/selectedcell-active.png) repeat-y right;}*/
+
+.pathItem{font-size:11px;color:#1a74b0;}
+.arrow{font-size:9px;color:#333333;margin:-4px 3px 0 3px;}
+
+.folderList{background:#ffffff url(../images/folderlistcell-bg-right-shadow.png) repeat-y right !important;}
+
+.boxnet   .searchRepeater div div .enyo-item{ border-bottom:none !important; height:40px !important; }
+.boxnet   .searchRepeater div div .folderListVirtualCell{ background:none !important; }
+.searchRepeater > div > div{border-bottom: 1px solid rgba(0, 0, 0, 0.199219) !important;}
+
+
+/* may 12th 2011 */
+.registrationUserIdInput{width:305px !important;height:30px;margin:20px 0 0 8px;-webkit-border-radius:5px;border-width:0px !important;padding:7px 0 0 5px !important}
+.registrationPasswordInput{width:305px !important;height:30px;margin:5px 0 0 8px;-webkit-border-radius:5px;border-width:0px !important;padding:9px 0 0 5px !important}
+.registrationConfirmPasswordInput{width:305px !important;height:30px;margin:5px 0 15px 8px;-webkit-border-radius:5px;border-width:0px !important;padding:11px 0 0 5px !important}
+/* may 12th 2011 */
+
+#homePage_forms_registrationForm_userIdInput_input{height:37px !important;font-size:15px;color:#999;}
+#homePage_forms_registrationForm_passwordInput_input{height:37px !important;font-size:15px;color:#999;}
+#homePage_forms_registrationForm_confirmPasswordInput_input{height:37px !important;font-size:15px;color:#999;}
+
+
+
+.filePreviewFileName{
+text-align:center;
+font-family: 'Prelude Bold', 'Prelude Medium','Helvetica';
+font-size:28px;
+font-weight:bold;
+margin-bottom:6px;
+width:600px;
+word-wrap:break-word;
+
+}
+
+.filePreviewFileUpdated{text-align:center;display:block;
+color:#787878;
+font-size:16px;
+display:inline-block;
+
+}
+
+
+#mainView_folderListContainer_filePreview_toolbar{
+//padding-bottom:10px;
+}
+
+
+
+.portrait .filePreviewImagePane{
+margin-top:185px;
+}
+.landscape .filePreviewImagePane{
+margin-top:50px;
+}
+
+/*june 28th*/
+.portrait .webView{
+ width:429px;
+ height:944px;
+}
+.landscape .webView{
+	width:682px;
+ 	height:688px;
+}
+
+
+ .filePreview .enyo-spacer{ display:none}
+
+.filePreviewDownloadBtn{background:url(../images/ic_download_gray.png) no-repeat 12px 5px;padding:9px 15px 0px 68px !important;font-weight:bold;width:100px;text-align:left;}
+
+.filePreviewOpenBtn{background:url(../images/ic_open_gray.png) no-repeat 52px 19px;padding: 30px 15px 15px 114px !important;font-weight:bold;width:142px;height:31px;text-align:left;font-size:22px}
+
+.filePreviewOptionsPane > .filePreviewUploadBtn{background:url(../images/ic_upload_gray.png) no-repeat 12px 4px;padding:16px 15px 0px 70px !important;font-size:13px;font-weight:bold;word-wrap:break-word;width:120px;text-align:left;}
+.filePreviewShareBtn{background:url(../images/ic_send_gray.png) no-repeat 12px 4px;padding:16px 15px 0px 70px !important;font-weight:bold;width:100px;text-align:left;}
+
+.portrait #homePage_spinner{margin: 109px 0px 0px 520px;}
+.landscape #homePage_spinner{margin: 75px 0px 0 658px;}
+
+.folderListSpinner{position:absolute!important;top:280px;margin-left:48%;}
+.s_Spinner{position:absolute!important;top:48%;margin-left:52%;}
+.noFiles{position:absolute;top:280px;margin-left:37%;color:#444444;font-size:16px}
+.notConnectedLabel{position:absolute;top:280px;width:342px;text-align:center;color:#444444;font-size:16px}
+
+.folderListVirtualRepeater{teext-align:center}
+/*june 28th*/
+.filePreview_Spinner{position:absolute!important;top:48%;margin-left:-50%;}
+
+
+
+
+
+
+
+
+
+
+
+
+.boxnet   .folderListAddBtn{
+background:url(../images/ic_create.png) no-repeat 0px 0px !important;
+-webkit-border-image:none !important;
+border:none !important; 
+margin:10px 10px 0 10px;
+width:44px !important;
+height:38px !important;
+}
+ .folderListAddBtn:active{
+background:url(../images/ic_create_press.png) no-repeat 0px -1px !important;
+}
+
+.boxnet   .folderListUploadBtn{
+background:url(../images/ic_upload.png) no-repeat 0px 0px !important;
+-webkit-border-image:none !important;
+border:none !important;
+margin:10px 10px 0 10px;
+width:44px !important;
+height:38px !important;
+}
+.folderListUploadBtn:active{
+background:url(../images/ic_upload_press.png) no-repeat 0px -1px !important;
+}
+
+
+.boxnet   .folderListShareBtn{
+background:url(../images/ic_send.png) no-repeat 0px 0px !important;
+-webkit-border-image:none !important;
+border:none !important;
+margin:10px 10px 0 10px;
+width:44px !important;
+height:38px !important;
+}
+
+ .folderListShareBtn:active{
+ background:url(../images/ic_send_press.png) no-repeat 0px -1px !important;
+ 
+ }
+
+.boxnet   .filePreviewToolBarDwnldBtn{
+background:url(../images/ic_save.png) no-repeat 0px 0px !important;
+-webkit-border-image:none !important;
+border:none !important;
+margin:10px 10px 0 10px;
+width:44px !important;
+height:38px !important;
+
+}
+
+.filePreviewToolBarDwnldBtn:active{
+background:url(../images/ic_save_press.png) no-repeat 0px 0px !important;
+}
+
+
+
+.highlighttext{background:none !important;color:white !important}
+
+.backButton{-webkit-border-image:none;background:url(../images/backbtn.png) 1px 0 no-repeat;width:44px;height:38px;margin:7px 0 0 10px}
+.backButton:active{background:url(../images/ic_back_press.png)  no-repeat;}
+
+.searchStatus{padding:18px 15px 0 15px;color:#ffffff;font-size:18px} 
+.searchStatusBread{padding:18px 15px 0 15px;margin-right:10px;color:#ffffff;font-size:16px;color:#98d4ff;background:url(../images/seperator.png)  no-repeat right;}
+
+
+
+.sortByLabel{font-size:13px!important;color:#cccccc !important;text-shadow:#000000 0 -1px 0px;margin-right:5px;}
+
+
+.sortButton{font-size:14px;-webkit-border-image:none !important;color:#eeeeee;margin:0 5px;padding-left:17px !important;} 
+
+
+
+.sortByToolbarActiveUp{font-size:14px;-webkit-border-image:none !important;color:#adcbe7 !important ;background:url(../images/arrowup.png) 0 -1px no-repeat;padding-left:17px !important;text-shadow:#000000 0 -1px 0px;margin:0 5px;}
+.sortByToolbarActiveDown{font-size:14px;-webkit-border-image:none !important;color:#adcbe7 !important;background:url(../images/arrowdown.png) 0 1px no-repeat;padding-left:17px !important;text-shadow:#000000 0 -1px 0px;margin:0 5px;}
+
+
+#searchView_searchBrowser_filePreview_toolbar{
+height:54px !important;
+}
+
+
+
+.filePreview, .folderListContainer, .fileView, .tourImageView{
+
+
+background:url(../images/grad2-bg.png) 0 -2px;
+
+}
+
+
+
+
+
+.filePreview
+{
+text-align: center !important;
+}
+
+.enyo-toolbar{
+height:54px !important;
+}
+
+
+.loginPasswordInput input{
+margin-top:-5px !important;
+
+}
+
+.folderListToolBar{
+//padding-bottom:10px;
+}
+
+.iconDiv
+{display: inline-block;
+text-align: center;
+width: 40px;
+}
+
+
+.title{
+-webkit-border-image: none !important; -webkit-box-shadow: #ffffff 0px 1px 0px !important;border-bottom:solid 1px #9d9ea0;background:none !important; padding: 3px 0px 7px;;margin-bottom:15px;font-size:20px;font-weight:bold;text-align: center;
+
+}
+.option{
+padding:10px 0px 10px 10px;
+border-bottom:solid 1px #bcbcbc;
+font-size:16px;
+width:99%;
+}
+
+.option:active{
+background:#c5d9ea;
+}
+
+.help-dialog .option:nth-child(1) .icon{
+background:url(../images/ic_overview_video.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+
+.help-dialog .option:nth-child(2) .icon{
+background:url(../images/ic_about.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+.help-dialog .option:nth-child(3) .icon{
+background:url(../images/ic_freq.png) no-repeat ;
+width:20px;
+height:19px;
+margin: 3px 9px 0px 4px;
+}
+
+.help-dialog .option:nth-child(4) .icon{
+background:url(../images/ic_forum.png) no-repeat ;
+width:28px;
+height:28px;;
+margin:-1px 5px 0 0 ;
+}
+.help-dialog .option:nth-child(5) .icon{
+background:url(../images/ic_email.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+.help-dialog{
+background:none !important;
+}
+
+.help-dialog .enyo-button{
+width:90%;
+display:block;
+margin:0px !important;
+}
+
+
+.mainview-help-dialog .option:nth-child(1) .icon{
+background:url(../images/ic_tour.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+.mainview-help-dialog .option:nth-child(2) .icon{
+background:url(../images/ic_overview_video.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+
+.mainview-help-dialog  .option:nth-child(3) .icon{
+background:url(../images/ic_about.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+.mainview-help-dialog  .option:nth-child(4) .icon{
+background:url(../images/ic_freq.png) no-repeat ;
+width:20px;
+height:19px;
+margin: 3px 9px 0px 4px;
+}
+
+.mainview-help-dialog .option:nth-child(5) .icon{
+background:url(../images/ic_forum.png) no-repeat ;
+width:28px;
+height:28px;;
+margin:-1px 5px 0 0 ;
+}
+.mainview-help-dialog .option:nth-child(6) .icon{
+background:url(../images/ic_email.png) no-repeat ;
+width:28px;
+height:28px;
+margin:-1px 5px 0 0 ;
+}
+
+ .option-text{padding-top:5px;}
+
+.mainview-help-dialog .enyo-button{width:90%;
+display:block;
+margin:0px !important;}
+
+.preferences-dialog .email-id{font-size:12px;color:#969696;margin:1px 3px 0 3px;}
+.preferences-dialog .option:nth-child(1) .icon{
+background:url(../images/popup-pref-sprite.png) 0px -4px no-repeat ;
+width:25px;
+height:21px;
+margin:-2px 10px 0 0 ;
+}
+.preferences-dialog .option:nth-child(2) .icon{
+background:url(../images/popup-pref-sprite.png) -3px -29px no-repeat ;
+width:25px;
+height:21px;
+margin:-2px 10px 0 0 ;
+}
+.preferences-dialog .option:nth-child(3) .icon{
+background:url(../images/popup-options-sprite.png) -5px -5px no-repeat ;
+width:25px;
+height:20px;
+margin:-4px 10px 20px 0 ;
+}
+.preferences-dialog .option:nth-child(4) .icon{
+background:url(../images/popup-pref-emailbg.png) 0 2px no-repeat ;
+width:25px;
+height:20px;
+margin:-4px 10px 20px 0 ;
+
+}
+
+.preferences-dialog div:nth-child(4){border-bottom:none !important;}
+
+
+.preferences-dialog .option:nth-child(1){padding-bottom:3px;}
+
+.preferences-dialog .copyright{font-size:12px;color:#969696;text-align: center;margin-top:10px;}
+
+
+.keep-logged-checkbox    
+{//float:right;
+margin:-4px 0 0 5px;
+}    
+   
+
+
+
+
+
+
+
+
+
+.option:last-child{
+border-bottom:none !important;
+
+}
+
+.preferences-dialog .controls div{
+width:92%;
+display:block;
+margin:0px !important;
+
+}
+.msgBoxDialog .enyo-button
+{
+//background:url(../images/popup-bg-controls.png);
+//width:70px !important;
+ -webkit-box-shadow:#999999 0 0px 2px !important;
+}
+
+.controls{
+text-align:center;
+margin:15px 0px 0 0 !important;
+border-top:solid 1px #aaaaaa;
+padding-top:15px;
+}
+
+.controls .enyo-button{ -webkit-box-shadow:#999999 0 0px 2px !important;}
+ 
+ 
+  
+.updated div{display:inline-block}    
+ 
+ 
+.detail-icon{
+width:7px;
+height:9px;
+margin:0 5px 0 10px;
+display:inline-block;
+background:url(../images/ic_file.png) no-repeat;
+} 
+ 
+.detail-icon-file{
+width:7px;
+height:9px;
+margin:0 5px 0 5px;
+display:inline-block;
+background:url(../images/detailiconfile.png) no-repeat;
+} 
+ 
+.size-info{
+font-size:12px;
+
+
+} 
+
+/* upload popup menu styles  */
+ 
+div[id~="createFolderDlg"]{
+
+
+}
+ 
+.UploadFilesConflict .enyo-button
+{
+width:120px !important;
+height:20px !important;
+font-size:14px !important;
+background:transparent !important;
+
+}
+
+.UploadFilesConflict {width:500px !important;}
+
+
+.UploadFilesError .enyo-button
+{
+width:135px !important;
+height:20px !important;
+font-size:14px !important;
+background:none !important;
+
+}
+
+.UploadFilesError .controls
+{
+padding-left:10px;
+}
+
+
+
+
+ 
+ 
+.UploadFiles .enyo-item{
+border-top:0;
+
+
+}
+
+.UploadFiles .enyo-button{
+
+width:130px;
+margin:0px 10px 0 0 !important;
+} 
+
+ 
+.UploadFiles .controls .enyo-button:last-child{
+background:#1c79b7 url(../imxages/button-bg.png) 0 -4px !important;
+} 
+ 
+ 
+.uploadFileListVirtualCell{
+display:inline-block !important;
+width:95%;
+height:auto !important;
+padding:0 !important;
+} 
+ 
+.uploadFileListVirtualCell div:first-of-type
+{
+//border:solid 1px red;
+display:block;
+float:left;
+width:85%;
+height:30px;
+padding:8px 0 0 8px;
+font-size:16px;
+font-weight: bold;
+
+} 
+.uploadFileListVirtualCell img{
+float:left
+}
+.uploadFileListVirtualCell div{
+//display:inline;
+//border:solid 1px blue;
+float:left;
+font-size:12px;
+display:none;
+} 
+.userSelectedNameInput{
+float:left;
+//display:inline;
+margin: -3px 0px 0px 10px !important;
+border-width:0 !important;
+//border:solid 1px green;
+display:none;
+}
+.userSelectedNameInput input{
+background:white;
+
+} 
+ 
+ 
+ 
+ 
+ 
+.uploadNewVersion{font-size:16px;height:auto !important;} 
+.uploadNewVersion .enyo-button{background:transparent !important;}
+
+.uploadNewVersion .filePickerSelection{display: inline-block;
+width: 90%;font-size:16px !important;margin:-3px 0 0 10px}
+.uploadNewVersion .uploadLabel{display: inline-block;color:#848484;margin:10px 0 0 0px;font-size:14px;}
+.uploadNewVersion .folderListSelection{display: inline-block;font-size:16px !important;margin:10px 0 0 10px;}
+
+
+.uploadNewVersion div{}
+
+
+/* upload popup menu styles  */
+ 
+ 
+ .filePreviewUpdated{display:inline-block;font-size:16px;color:#787878;margin-right:5px;}
+ .filePreviewFileUpdatedSize{display:inline-block;font-size:16px;color:#787878;}
+ 
+ /*
+ .selectedcell{background: -webkit-gradient(linear, 0% 0%, 0% 100%, color-stop(0.03, #DEEBF4), color-stop(0.99, #CEE2EF)) !important;-webkit-box-shadow:transparent 0 0 0,transparent 0px 0 0px,transparent 0px 0 0px,#666 -10px 0 20px -10px inset !important;}
+ */
+ 
+ .selectedcell{background:url(../images/selectedcellbg.png) right;}
+ 
+ 
+ 
+ .createFolderDlg .enyo-button{width: 100px !important;}
+ .createFolderDlg .label{display:inline-block;font-size:14px;float:left;margin:10px 5px 0px 0px;}
+ .createFolderDlg .newFolderName{float:left;width:80%;margin-bottom: 15px;border-width:8px}
+ .createFolderDlg .newFolderName input{}
+ .createFolderDlg .controls{clear:both;}
+ .createFolderDlg .okBtn{background:#1c79b7 url(../imxages/button-bg.png) 0 -4px !important;
+}
+ 
+ 
+ .newFolderName input{background:white;height:25px;border-radius:5px;margin-top:15px;font-size:14px;padding-left:5px;}
+ 
+ .filePreviewFileInfoVerticalPane{text-align:center;margin-bottom:50px}
+ 
+ .regInputDetails{background:url(../images/signup-inputs.png) no-repeat;margin: 8px 0px 8px 17px;height:120px;}
+ 
+ .regInputDetails div input{font: prelude 15px regular #999999 !important;}
+ 
+ .disclosure{left: 45px;
+position: relative;background:url();}
+ .signupSpinner{
+ 	position: absolute;
+ 	top:36%;
+ 	left:47%;
+ }
+ .loginSpinner{
+ 	position: absolute;
+ 	top:78%;
+ 	left:46%;
+ }
+ 
+ /*  potrait css  */ 
+ 
+.boxnet .portrait .homePage {
+/* 	background: url(../images/home-bg-potrait.png) 0px 0 no-repeat; */
+	background: url(../images/bg-portrait-home.png) 0px 0 no-repeat;
+	background-color: black;
+	//background-position-y:0;
+
+	
+	width:768px;
+	/* height:999px; */
+	height:1024px;
+	//border:solid 1px red;
+}
+
+.no-results{
+	width:100%;
+	text-align: center;	
+	padding-top:20px;
+}
+
+/*
+.loginFormsPane{left:53% !important;}
+.videoPreview{left:21% !important;}
+*/
+.boxnet .videoPreview{
+	background-image: url(../images/watch-video.png); 
+	width:358px;
+	height:276px;
+	font-size:0;
+	line-height:0;
+	display:block;
+	text-indent:9999px;
+	position:absolute; 
+	left: 120px; 
+	top:150px;
+}
+
+.videoPreviewVideo{
+	width:100%;
+	height:100%;
+}
+
+.videoPreviewOverlay{
+	background:black;
+	padding:10px ;
+	height:467px !important;
+	border:none !important;
+	-webkit-border-image:none !important;
+	border-radius:10px;
+}
+.boxnet .portrait .videoPreview{
+	background-image: url(../images/watch-video.png); 
+	width:358px;
+	height:276px;
+	font-size:0;
+	line-height:0;
+	display:block;
+	text-indent:9999px;
+	position:absolute; 
+	left: 17px; 
+	top:319px;
+}
+.boxnet .portrait .loginFormsPane{
+position:absolute; left: 392px; top:321px;
+
+} 
+ 
+ 
+  .boxnet .portrait div.mainView , div.searchView{
+//width:768px !important;
+//height:999px !important;
+
+}
+
+
+
+
+
+.portrait .filePreviewPane{
+width:768px !important;
+}
+ 
+.portrait .folderListSpinner , .noFiles{
+top:410px !important;
+} 
+ 
+
+ 
+ 
+/*   potrait css */ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  
+    
+    
+/* may 19th */
+
+
+
+.popupMenuHeader{font-weight:bold;-webkit-border-top-left-radius: 10px;-webkit-border-top-right-radius: 10px;  background: -webkit-gradient(linear, 0% 0%, 0% 100%, color-stop(0.01, #0A0A0A), to(#252525));color:white;border-bottom:solid 0px #000000;padding:0 40px;border:solid 1px #252525;}
+.popupMenuHeader .enyo-item{border:none!important; padding:10px 5px!important;}
+
+.popupMenu .popupMenuItem:first-child{padding-top:5px !important}
+.popupMenu .popupMenuItem:last-child{border-bottom-left-radius: 10px;border-bottom-right-radius: 10px;border-bottom:solid 1px transparent;overflow:hidden !important;}
+.popupMenuItem  .enyo-item{border:none!important;padding:0px !important}
+.popupMenuItem .enyo-menuitem-caption{padding-bottom:4px;}
+.popupMenu .enyo-popup{-webkit-border:none !important;}
+.popupMenu .enyo-menu-inner{-webkit-border-radius: 10px !important;background: -webkit-gradient(linear, 0% 0%, 0% 100%, color-stop(0.01, #505050), to(#252525)) !important;-webkit-box-shadow: black 0px 0px 20px !important;overflow:hidden !important;boxrder:solid 1px transparent}
+.popupMenu{-webkit-border-radius: 10px !important;-webkit-border-image:none !important;display:inline-block;padding:10px;}
+.popupMenuItem{border-top: 1px solid rgba(215, 215, 215, 0.0976562);color:#ffffff;padding:3px 18px;-webkit-box-shadow: rgba(0, 0, 0, 0.296875) 0px -1px 0px;}
+.popupMenuItem div img{margin-right:-4px;padding:2px 10px 2px 0px!important;}
+.popupMenuItem:active{background: -webkit-gradient(linear, 0% 0%, 0% 100%, color-stop(0.01, #0A0A0A), to(#252525)) !important;}
+.popupMenu .enyo-held{background:none !important;}
+.popupMenu .enyo-scroller-scrollee{-webkit-border-radius:10px !important;overflow: hidden !important;boxrder:solid 1px green;}
+.popupMenuItem:hover{
+	background:-webkit-gradient(linear, 0% 0%, 0% 100%, color-stop(0.01, #0A0A0A), to(#252525)) !important;
+}
+
+/* may 19th   .enyo-popup{-webkit-border-image: none !important;}    */
+
+
+/* may 20th */
+.loginMsgBoxDialog{ padding: 5px 10px;background:url(../images/msgdialog-bg.png);border-radius:7px}
+.headerMsgLabel{padding:25px 15px;font-size:14px;border-bottom: 1px solid #AAA;
+margin-bottom: 15px;}
+.headerBoxnet{-webkit-border-image: none !important; -webkit-box-shadow: #ffffff 0px 1px 0px !important;border-bottom:solid 1px #999999;background:none !important;text-align:center;font-weight:bold;}
+.headerBoxnet div{display:block !important;text-align:center !important;height:45px !important}
+.msgBoxDialog{ padding: 5px 10px;display:inline-block;border-radius:7px}
+
+}
+
+#searchView_header_searchInput_icon,#mainView_header_searchInput_icon{
+	background-repeat: no-repeat;
+	width: 30px;
+	background-position:right center;
+}
+/* may 20th */
+
+
+
+/* may 25th */
+
+
+
+/* may 25th */ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*.boxnet   #mainView_header_path_item_1*/
+
+
+.popupMenu.newVersion .popupMenuHeader .enyo-menuitem-caption{
+	font-weight:normal;
+	font-size:14px;	
+}
+.popupMenu.newVersion .popupMenuHeader{
+	padding-left:18px;
+	padding-right:18px;
+}
+
+/* All files landing page styling
+
+
+
+.boxnet   #mainView_folderListContainer_folderList_0_folderList_client_client{
+	background: url(../images/left-sidebar-Bg-items.png) no-repeat!important; 	
+	width:335px;
+	height:51px;
+	font-size: 15px;
+}
+.boxnet   #mainView_folderListContainer_folderList_0_folderListCell{
+	background:none!important; 	
+	width:335px;
+	height:51px;
+	font-size: 15px;
+}
+
+.boxnet   #mainView_folderListContainer_folderList_0_updated{
+	
+}
+.boxnet   #mainView_folderListContainer_pane_0_client{
+	width:335px!important;
+}*/
+
+
+
+
+/**********************  portrait mode ***********************************/
+
+
+
+
+/**********************  portrait mode ***********************************/
+
+/* ── OAuth WebView login (v2.0) ── */
+.boxnet .loginPromptPane {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-box-align: center;
+    -webkit-box-pack: center;
+    width: 100%;
+    padding-top: 40px;
+}
+
+.boxnet .oauthWebViewPane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #fff;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+}
+
+.boxnet .oauthWebView {
+    -webkit-box-flex: 1;
+    width: 100%;
+}
+
+
+

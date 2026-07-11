@@ -1,0 +1,15 @@
+#!/bin/sh
+
+# Pre-removal script for Box webOS — removes the role file and D-BUS
+# registration installed by postinst so they don't linger after uninstall.
+
+SERVICE_NAME="com.box.webos.service"
+
+rm -f "/var/palm/ls2/roles/prv/${SERVICE_NAME}.json"
+rm -f "/var/palm/ls2/roles/pub/${SERVICE_NAME}.json"
+rm -f "/var/palm/ls2/services/prv/${SERVICE_NAME}.service"
+rm -f "/var/palm/ls2/services/pub/${SERVICE_NAME}.service"
+
+killall -q node 2>/dev/null || true
+
+exit 0

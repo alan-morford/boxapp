@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Box</title>	
+	<script type="text/javascript" src="/usr/palm/frameworks/enyo/1.0/framework/enyo.js"></script>
+</head>
+<body>
+	<div class="boxnet">
+		<div id="orientation" style="background-color:#a0a0a0;height:1px;">
+		</div>
+	</div>
+	<script type="text/javascript">		
+	BoxNet.applyOrientationClass ();
+	try {
+		BoxNet.getApplication().renderInto (document.all.orientation);
+	} catch (e) {
+		alert("e:" +e);
+	}	
+	</script>	
+</body>
+</html>

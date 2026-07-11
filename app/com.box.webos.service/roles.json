@@ -1,0 +1,14 @@
+{
+	"role": {
+		"exeName": "js",
+		"type": "regular",
+		"allowedNames": ["com.box.webos.service"]
+	},
+	"permissions": [
+		{
+			"service": "com.box.webos.service",
+			"inbound": ["*"],
+			"outbound": ["*"]
+		}
+	]
+}

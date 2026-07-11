@@ -1,0 +1,60 @@
+[
+	{
+		"library": {
+			"name": "foundations",
+			"version": "1.0"
+		}
+	},
+	
+	{
+		"source": "globals.js"
+	},		
+	
+	{
+		"source": "GetDirListCommandAssistant.js" 
+	},
+	
+	{
+		"source": "ReadFileCommandAssistant.js"
+	},
+	
+	{
+		"source": "CreateDirCommandAssistant.js"
+	},
+	
+	{
+		"source": "FileExistsCommandAssistant.js"
+	},
+
+	{
+		"source": "GetFileSizeCommandAssistant.js"
+	},
+
+	{
+		"source": "AppendLogCommandAssistant.js"
+	},
+
+	{
+		"source": "TestHttpsCommandAssistant.js"
+	},
+
+	{
+		"source": "WriteFileBinaryCommandAssistant.js"
+	},
+
+	{
+		"source": "TestCurlCommandAssistant.js"
+	},
+
+	{
+		"source": "CurlDownloadCommandAssistant.js"
+	},
+
+	{
+		"source": "CurlUploadCommandAssistant.js"
+	},
+
+	{
+		"source": "AwaitOAuthCodeAssistant.js"
+	}
+]

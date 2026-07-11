@@ -1,0 +1,22 @@
+# Build output
+*.ipk
+
+# Runtime debug log written by the app's AppendLog service command
+boxlog.txt
+
+# Real Box API credentials — see app/com.box.webos/source/api/api.js.example
+app/com.box.webos/source/api/api.js
+
+# Third-party SDK, not part of this app (~300MB)
+devkit/
+
+# A copy of the installed QupZilla app pulled from the device for
+# inspection during debugging — not part of this app
+com.nizovn.qupzilla/
+
+# Original v1.0.21 IPK extraction artifacts kept for reference during
+# the restoration — not our code, not needed to build/understand this app
+source/
+
+# Unrelated framework patch explored earlier, not part of this app
+google_oauth2_305_1-10.patch

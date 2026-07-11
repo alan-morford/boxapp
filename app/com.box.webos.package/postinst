@@ -1,0 +1,66 @@
+#!/bin/sh
+
+# Post-installation script for Box webOS.
+#
+# palm-package's own three-directory build already places the service's own
+# files at the correct final path (unlike some other webOS homebrew apps
+# that need their service manually relocated from the app directory) — this
+# script handles the two things palm-package doesn't set up on its own:
+#
+# 1. The Luna Service Bus role file (outbound network permission). Turned
+#    out NOT to be the actual fix for direct HTTPS from the service (that's
+#    permission for service-to-service calls, not raw sockets) — but it's
+#    harmless and still worth having.
+# 2. Re-registering the D-BUS service to run via run-homebrew-js-service
+#    instead of whatever the standard runner is. Diagnostic testing
+#    (boxlog.txt) showed the service's own Node process got ECONNREFUSED on
+#    every direct outbound HTTPS request regardless of the role file above —
+#    matching the same "jail" limitation the webos-webdavclient project
+#    documented needing run-homebrew-js-service to work around.
+
+SERVICE_NAME="com.box.webos.service"
+SERVICE_PATH="/media/cryptofs/apps/usr/palm/services/${SERVICE_NAME}"
+DBUS_PRV="/var/palm/ls2/services/prv"
+DBUS_PUB="/var/palm/ls2/services/pub"
+ROLES_PRV="/var/palm/ls2/roles/prv"
+ROLES_PUB="/var/palm/ls2/roles/pub"
+
+mkdir -p "${ROLES_PRV}"
+mkdir -p "${ROLES_PUB}"
+mkdir -p "${DBUS_PRV}"
+mkdir -p "${DBUS_PUB}"
+
+if [ -f "${SERVICE_PATH}/roles.json" ]; then
+	cp -f "${SERVICE_PATH}/roles.json" "${ROLES_PRV}/${SERVICE_NAME}.json"
+	cp -f "${SERVICE_PATH}/roles.json" "${ROLES_PUB}/${SERVICE_NAME}.json"
+	chmod 644 "${ROLES_PRV}/${SERVICE_NAME}.json"
+	chmod 644 "${ROLES_PUB}/${SERVICE_NAME}.json"
+	echo "Box service role file installed"
+else
+	echo "WARNING: roles.json not found at ${SERVICE_PATH}"
+fi
+
+if [ -f "${SERVICE_PATH}/dbus" ]; then
+	# Remove whatever palm-package/the OS auto-generated for this service,
+	# so our run-homebrew-js-service registration is the one that takes effect
+	rm -f "${DBUS_PRV}/${SERVICE_NAME}.service" 2>/dev/null || true
+	rm -f "${DBUS_PUB}/${SERVICE_NAME}.service" 2>/dev/null || true
+
+	cp -f "${SERVICE_PATH}/dbus" "${DBUS_PRV}/${SERVICE_NAME}.service"
+	cp -f "${SERVICE_PATH}/dbus" "${DBUS_PUB}/${SERVICE_NAME}.service"
+	chmod 644 "${DBUS_PRV}/${SERVICE_NAME}.service"
+	chmod 644 "${DBUS_PUB}/${SERVICE_NAME}.service"
+	echo "Box service re-registered to run via run-homebrew-js-service"
+else
+	echo "WARNING: dbus file not found at ${SERVICE_PATH}"
+fi
+
+# Restart any running node service so it picks up the new registration
+killall -q node 2>/dev/null || true
+
+# Ask the system to rescan installed services
+if [ -x /usr/bin/ls-control ]; then
+	/usr/bin/ls-control scan-services 2>/dev/null || true
+fi
+
+exit 0

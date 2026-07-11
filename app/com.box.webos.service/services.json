@@ -1,0 +1,85 @@
+{
+	"id": "com.box.webos.service",
+	"description": "BoxNet Application Services",
+	"services": [
+	{	
+		"name": "com.box.webos.service",
+		"description": "BoxNet Main Service",
+		"commands": [
+			{
+			"name": "GetDirList", 
+            "assistant": "GetDirListCommandAssistant",
+			"public": true
+			 },
+			 
+			 {
+			"name": "ReadFile", 
+            "assistant": "ReadFileCommandAssistant",
+			"public": true
+			 },
+			 			 
+			 {
+			"name": "CreateDir", 
+            "assistant": "CreateDirCommandAssistant",
+			"public": true
+			 },
+			 
+			 {
+			 "name": "FileExists",
+			 "assistant": "FileExistsCommandAssistant",
+			 "public": true
+			 },
+
+			 {
+			 "name": "GetFileSize",
+			 "assistant": "GetFileSizeCommandAssistant",
+			 "public": true
+			 },
+
+			 {
+			 "name": "AppendLog",
+			 "assistant": "AppendLogCommandAssistant",
+			 "public": true
+			 },
+
+			 {
+			 "name": "TestHttps",
+			 "assistant": "TestHttpsCommandAssistant",
+			 "public": true
+			 },
+
+			 {
+			 "name": "WriteFileBinary",
+			 "assistant": "WriteFileBinaryCommandAssistant",
+			 "public": true
+			 },
+
+			 {
+			 "name": "TestCurl",
+			 "assistant": "TestCurlCommandAssistant",
+			 "public": true
+			 },
+
+			 {
+			 "name": "CurlDownload",
+			 "assistant": "CurlDownloadCommandAssistant",
+			 "subscribe": true,
+			 "public": true
+			 },
+
+			 {
+			 "name": "CurlUpload",
+			 "assistant": "CurlUploadCommandAssistant",
+			 "subscribe": true,
+			 "public": true
+			 },
+
+			 {
+			 "name": "awaitCode",
+			 "assistant": "AwaitOAuthCodeAssistant",
+			 "subscribe": true,
+			 "public": true
+			 }
+		]
+	}]
+}

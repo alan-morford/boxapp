@@ -1,0 +1,10 @@
+{
+	"id": "com.box.webos",
+	"version": "1.0.21",
+	"uiRevision":2,
+	"vendor": "box.net",
+	"type": "web",
+	"main": "index.html",
+	"title": "Box",
+	"icon": "icon.png"
+}
