@@ -1,8 +1,7 @@
 # Box for webOS
 
 A revival of the official Box app (`com.box.webos`, last shipped as v1.0.21) for the HP
-TouchPad, running [WebOS Ports LunaCE](https://github.com/webOSArchive) on real hardware.
-The original app spoke to Box's long-defunct v1.0 REST API with ticket-based auth; this
+TouchPad. The original app spoke to Box's long-defunct v1.0 REST API with ticket-based auth; this
 brings it up to Box's current v2.0 API with OAuth 2.0, and fixes upload/download, which were
 both silently broken on this device.
 
