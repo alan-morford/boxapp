@@ -335,7 +335,13 @@ enyo.kind({
 		
 		// folder id to display folder tree...
 		folderId: null,
-        
+
+		// Known-correct folder name, passed in when navigating from a
+		// tapped subfolder entry (see getAccountTree_CallBack — Box's
+		// /folders/{id}/items response never includes the requested
+		// folder's own name, so this overrides the parser's default).
+		folderName: null,
+
         //Begin
 		
 		//FilePath of file selected from filepicker
@@ -1163,6 +1169,18 @@ enyo.kind({
 	   				
 		if (response.status == 'listing_ok') {
 			this.folderData = response.folder;
+
+			// Box's /folders/{id}/items response never includes the
+			// requested folder's own id/name (only its child entries), so
+			// the parser always defaults these to root's — override with
+			// what we already know client-side. folderId is always
+			// correct (it's literally what was requested); folderName is
+			// only set when navigating from a tapped subfolder entry
+			// (undefined for the initial root pane, whose "All Files"
+			// default is already correct).
+			this.folderData.id = this.folderId;
+			if (this.folderName) this.folderData.name = this.folderName;
+
 			this.countFiles = this.folderData.files.length;
 			this.countFolders = this.folderData.subFolders.length;
 			//this.countAllFilesInFolder (this.folderData);

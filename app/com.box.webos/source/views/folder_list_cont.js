@@ -303,6 +303,7 @@ enyo.kind ({
 			pane.folderList.setEventTarget (this);
 			
 			pane.folderList.setFolderId (paneConfig.folderId);
+			pane.folderList.setFolderName (paneConfig.folderName);
 		} 
 		else if (paneConfig.isFilePreviewPane) 
 		{
@@ -344,11 +345,12 @@ enyo.kind ({
 	},
 	
 	// adds a folder preview pane in the sliding pane...
-	addFolderPane: function (folderId) {
+	addFolderPane: function (folderId, folderName) {
 		var folderPaneConfig = {
-		  // params to createPane..	
+		  // params to createPane..
 			isFolderPane:	true,
 			folderId:		folderId,
+			folderName:		folderName,
 			// pane config...
 			kind:			enyo.SlidingView,
 		    layoutKind:		"HFlexLayout",
@@ -455,7 +457,7 @@ enyo.kind ({
 		// add a folder pane with parent folder id...
 		var objFolder = inSender.getSubFolderInfo (inFolderIndex);
 
-		this.addFolderPane ( objFolder.id );
+		this.addFolderPane ( objFolder.id, objFolder.name );
 		
 		this.fileName = null;
 		this.fileId = null;		
