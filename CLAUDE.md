@@ -71,7 +71,7 @@ do a Luna restart or reboot.
 | Upload / download | `source/utils/downloader.js`, `source/tasks/{download,upload}_manager.js` |
 | Node service | `app/com.box.webos.service/*CommandAssistant.js` (+ `services.json`, `sources.json`, `globals.js`) |
 | Notifications | `source/Dashboard.js`, `dashboard-window/`, the managers above |
-| The OAuth broker (server) | `../oauth-broker/` — separate deploy, its own README |
+| The OAuth broker (server) | a **separate** project/deploy (oauth.wosa.link) — not in this repo |
 
 ## Networking reality (why the service shells out to curl)
 

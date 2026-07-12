@@ -6,7 +6,7 @@ brings it up to Box's current v2.0 API with OAuth 2.0, and fixes upload/download
 both silently broken on this device.
 
 **Status: login is now brokered by a shared, reusable OAuth helper** —
-[oauth.wosa.link](https://oauth.wosa.link) (see the `oauth-broker/` project in this workspace).
+[oauth.wosa.link](https://oauth.wosa.link) (a separate project — the "webOS OAuth broker").
 No more per-developer relay server: the device shows a short code, the user finishes signing in
 on any modern phone/computer, and the device polls the broker for the resulting tokens. The
 client secret lives only on the broker, never in the app.
@@ -43,7 +43,8 @@ cp app/com.box.webos/source/api/api.js.example app/com.box.webos/source/api/api.
 ```
 
 You'll also need to configure the `box` app on the broker (its Box client id/secret + the
-`https://oauth.wosa.link/callback.php` redirect URI) — see `oauth-broker/apps/box/config.example.php`.
+`https://oauth.wosa.link/callback.php` redirect URI) — that lives in the separate OAuth broker
+project, not this repo.
 
 Install the resulting `.ipk` with **webOS Quick Install** or `palm-install` — either works.
 
@@ -91,7 +92,7 @@ any service):
    too, so the Box client secret never ships inside the IPK.
 
 This replaced the earlier developer-run relay server and the on-device
-`127.0.0.1:9080` redirect listener, both now removed. See `oauth-broker/` for the server.
+`127.0.0.1:9080` redirect listener, both now removed. The broker is a separate project.
 
 ### Upload / download
 Both were silently broken:
