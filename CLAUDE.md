@@ -1,0 +1,89 @@
+# CLAUDE.md — read this before changing anything
+
+This is **Box for webOS** — an Enyo 1.0 app + a Node service for the HP TouchPad (a 2011
+device). It works today: login, upload, download, notifications. Most "obvious" changes here
+are wrong because the platform is ancient and weird. This file is the short list of things that
+will waste your afternoon if you don't know them. The full story is in `README.md`.
+
+## The cliffs — do NOT do these (each one already bit us)
+
+1. **Don't do OAuth on the device.** The TouchPad can't render Box's consent page, and its
+   2009-era TLS can't even handshake with Box's OAuth servers. Login is brokered by
+   **oauth.wosa.link** (a separate service, see `../oauth-broker/`). The device shows a code, the
+   user signs in on a real phone/PC, the device polls for tokens. The broker is a **separate**
+   project (hosted at oauth.wosa.link) — it is not in this repo. **Never** put the Box
+   client_id/secret in the app, and never try to open Box's login in a WebView.
+
+2. **Never modify the `.ipk` after `palm-package`.** No `ar`/`tar` surgery, no injecting a
+   `postinst`. `palm-package` bundles the app + service correctly on its own. An injected
+   `postinst` makes the install hang and fail ("app could not be installed"). `build.sh` is just
+   `palm-package` for exactly this reason — keep it that way.
+
+3. **Bump the version before every reinstall.** webOS won't cleanly reinstall the *same*
+   version. Increment `"version"` in **both** `app/com.box.webos/appinfo.json` **and**
+   `app/com.box.webos.package/packageinfo.json` (keep them identical).
+
+4. **ES5 only.** The app runs on 2009 WebKit and the service on an ancient Node. No `let`/
+   `const`, no arrow functions, no `Promise`/`fetch`, no template literals. Use `var` and
+   callbacks. If you write modern JS it will silently break on-device even though it "looks fine."
+
+5. **New JS file? Register it or it won't load — with no error.** App files go in
+   `app/com.box.webos/depends.js`; service files go in `app/com.box.webos.service/sources.json`
+   (and a service *command* also needs an entry in `services.json`). Forgetting this is a silent
+   no-op, not a crash.
+
+6. **Leave the dashboard notifications alone.** They use an *app-local* copy of the dashboard
+   window (`app/com.box.webos/dashboard-window/` + `source/Dashboard.js` → `BoxNet.Dashboard`).
+   If you "simplify" it back to the framework `kind: "Dashboard"`, you get a flood of "Unsafe
+   JavaScript attempt to access frame" errors (cross-origin window). Each notification fires a
+   **banner** (the pop) *and* a **dashboard** layer (the persistent entry) — that's the webOS
+   pattern; don't drop one.
+
+7. **Don't set content into a `ModalDialog`'s children before it opens.** This old Enyo creates a
+   dialog's children lazily, so `this.$.something.setContent(...)` throws
+   "setContent of undefined". Show inline controls instead (that's why the login code is inline).
+
+## How to build / install / test
+
+```sh
+./build.sh                                   # needs the webOS SDK (palm-package) on PATH
+# then install with webOS Quick Install (WOSQI), or:
+palm-install com.box.webos_<version>_all.ipk
+```
+
+`build.sh` seeds `api.js` from `api.js.example` if it's missing (git-ignored). Remember to bump
+the version first (cliff #3). If an install misbehaves, the device may be caching an old build —
+do a Luna restart or reboot.
+
+## How to see what's happening (there is no on-device console)
+
+- **`palm-log -f com.box.webos`** — live app + service logs (needs Developer Mode + novacom).
+- **`/media/internal/boxlog.txt`** — persistent log the service writes (survives reboots).
+- The app writes rich diagnostics to `boxlog.txt`, and logs boot probes `TestHttps`/`TestCurl`
+  that confirm what networking works. See `README.md` → "Reading the logs".
+
+## Where things live
+
+| Area | Files |
+|------|-------|
+| Login (brokered) | `source/views/login.js`, `source/api/api.js`, `source/views/splash.js` |
+| Box REST API | `source/api/api.js`, `source/api/api_result_parser.js` |
+| Upload / download | `source/utils/downloader.js`, `source/tasks/{download,upload}_manager.js` |
+| Node service | `app/com.box.webos.service/*CommandAssistant.js` (+ `services.json`, `sources.json`, `globals.js`) |
+| Notifications | `source/Dashboard.js`, `dashboard-window/`, the managers above |
+| The OAuth broker (server) | `../oauth-broker/` — separate deploy, its own README |
+
+## Networking reality (why the service shells out to curl)
+
+The service's own Node `https`/`net` is blocked on this device (`ECONNREFUSED`). A spawned
+`curl` process reaches Box fine under the **standard** service runner — so upload/download call
+`curl` via `child_process.execFile`. This is confirmed working; you do **not** need
+`run-homebrew-js-service` or a `postinst` (see cliff #2). The app's own XHR to the broker relies
+on the user having a TLS/proxy workaround configured for the device — that's their setup, not
+something you fix in this code.
+
+## When in doubt
+
+Read `README.md` first. If a change feels like it "should" be simpler (do OAuth on device,
+inject a postinst, use the framework dashboard, write modern JS) — re-read the matching cliff
+above. The simple-looking version is the one that already failed.

@@ -1,32 +1,35 @@
 var CreateDirCommandAssistant = function() {
 }
 
-// Creates a folder
-CreateDirCommandAssistant.prototype.run = function(future) {  
-	console.log ("CreateDir Arguments: " + JSON.stringify(this.controller.args));
-
+// Creates a folder (recursively), synchronously, and reports the real result.
+//
+// The previous version had three bugs: its readdir() existence check was
+// inverted (so a NOT-yet-existing directory was treated as already existing and
+// never created), the mkdir was non-recursive, and it returned success before
+// the async check even ran. That made every fresh download folder silently
+// absent, so the curl download couldn't open its output file (curl exit 23).
+CreateDirCommandAssistant.prototype.run = function(future) {
 	var args = this.controller.args;
-	
-	// check if path arg is missing...
-	if (!('path' in args))
-		return;
+	console.log("CreateDir Arguments: " + JSON.stringify(args));
 
-	// check if directory exists before we create it.
-	// Since, no function exists for this in the fs lib,
-	// we depend upon readdir () function instead.
-	fs.readdir (args.path, function(err, files) {
-		if (err) {
-			console.log ('dir: ' + args.path + ' already exists.');
-		} else {
-			// create the directory
-			fs.mkdirSync (args.path, 0666);
-			console.log ('dir: ' + args.path + ' created.');
-		}
-	});
-	
-	// return the result
+	if (!('path' in args)) {
+		future.result = { returnValue: false, error: 'missing path' };
+		return;
+	}
+
+	var ok = true, errMsg = null;
+	try {
+		ensureDirSync(args.path);          // mkdir -p, space-safe (shared helper in globals.js)
+		console.log('CreateDir: ensured ' + args.path);
+	} catch (e) {
+		ok = false;
+		errMsg = String(e && e.message ? e.message : e);
+		console.log('CreateDir: FAILED for ' + args.path + ': ' + errMsg);
+	}
+
 	future.result = {
-		returnValue: true,
+		returnValue: ok,
+		error: errMsg,
 		contextInfo: 'contextInfo' in args ? args.contextInfo : null
 	};
 }

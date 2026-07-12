@@ -1,12 +1,19 @@
 /**
- * login.js — OAuth 2.0 login for Box Platform API v2.0
+ * login.js — brokered OAuth login for Box on webOS.
  *
- * Two login paths:
- *  A) OAuth via a relay server (temporary — see BoxNet.Api.REDIRECT_URI notes
- *     in api.js). Neither on-device browser can render Box's OAuth consent
- *     page, so login/consent happens elsewhere and this dialog just polls
- *     the relay for the resulting code (see _pollForCode).
- *  B) Developer token paste — bypasses OAuth entirely for testing
+ * The device can't render Box's consent page and can't reach Box's OAuth
+ * endpoints over its ancient TLS, so login is delegated to the shared webOS
+ * OAuth broker (oauth.wosa.link). This form:
+ *
+ *   1. asks the broker for a short activation code,
+ *   2. shows the user the URL to visit + the code, INLINE in this view,
+ *   3. polls the broker until the user has approved access there,
+ *   4. hands the returned tokens to the application (splash.js).
+ *
+ * The code + URL are shown inline (not in a popup): this old Enyo's ModalDialog
+ * defers creating its children until it's opened, so setting content into them
+ * up front threw "setContent of undefined". Plain inline controls exist from
+ * create(), which is simpler and robust.
  */
 
 enyo.kind({
@@ -26,80 +33,63 @@ enyo.kind({
 	components: [
 		{ content: 'Log in to your account', className: 'loginHeaderLabel' },
 
-		{ kind: 'Control', name: 'inputControls', className: 'loginInputDetails',
+		// ── Step 1: the Log In button ─────────────────────────────────────────
+		{ name: 'startPanel', kind: 'Control', layoutKind: 'VFlexLayout',
 		  components: [
-			{ content: 'Tap Log In to sign in with your Box account.',
-			  style: 'color:#888;font-size:14px;text-align:center;padding:16px 12px;' }
-		  ]
-		},
-
-		{ kind: 'HFlexBox', name: 'flexBox', components: [
-			{ name: 'submitButton', kind: 'Button', className: 'loginSubmitBtn',
-			  caption: 'Log In', onclick: 'submitButton_Tapped' }
-		]},
-
-		{ kind: 'Spinner', name: 'spinner', className: 'loginSpinner', showing: false },
-
-		// ── Developer token fallback ──────────────────────────────────────────
-		{ style: 'margin-top:24px;border-top:1px solid #ddd;padding-top:16px;',
-		  components: [
-			{ content: 'Developer token',
-			  style: 'font-size:12px;color:#999;text-align:center;margin-bottom:8px;' },
-			{ kind: 'Input', name: 'devTokenInput',
-			  hint: 'Paste token from Box developer console',
-			  style: 'width:100%;font-size:13px;margin-bottom:8px;' },
+			{ name: 'startPrompt', kind: 'Control',
+			  content: 'Tap Log In, then finish signing in on a phone or computer.',
+			  style: 'color:#fff;font-size:14px;text-align:center;padding:16px 12px;' },
 			{ kind: 'HFlexBox', pack: 'center', components: [
-				{ name: 'devTokenBtn', kind: 'Button',
-				  caption: 'Use Token', onclick: 'devTokenTapped',
-				  style: 'font-size:13px;' }
+				{ name: 'submitButton', kind: 'Button', className: 'loginSubmitBtn',
+				  caption: 'Log In', onclick: 'submitButton_Tapped' }
+			]},
+			{ name: 'spinner', kind: 'Spinner', className: 'loginSpinner', showing: false }
+		  ]
+		},
+
+		// ── Step 2: the "enter this code" panel (shown after we get a code) ────
+		{ name: 'codePanel', kind: 'Control', showing: false,
+		  layoutKind: 'VFlexLayout',
+		  style: 'padding:12px;text-align:center;', components: [
+			{ content: 'On modern device, go to this address:',
+			  style: 'font-size:14px;color:#fff;padding:4px;' },
+			{ name: 'codeUrl', content: '', allowHtml: false,
+			  style: 'font-size:18px;font-weight:bold;color:#0061d5;' +
+			         'padding:2px 0 14px;word-break:break-all;' },
+			{ content: 'Then enter this code:',
+			  style: 'font-size:14px;color:#fff;' },
+			{ name: 'codeValue', content: '', allowHtml: false,
+			  style: 'font-size:38px;font-weight:bold;letter-spacing:6px;' +
+			         'padding:6px 0 10px;font-family:monospace;' },
+			{ name: 'codeSpinner', kind: 'Spinner', showing: true,
+			  style: 'margin:0 auto 10px;' },
+			{ name: 'codeStatus', content: 'Waiting for you to finish signing in…',
+			  style: 'font-size:13px;color:#888;padding-bottom:8px;' },
+			{ kind: 'HFlexBox', pack: 'center', components: [
+				{ name: 'checkNowBtn', kind: 'Button', caption: "I've signed in",
+				  onclick: 'checkNowTapped', className: 'enyo-button-light',
+				  style: 'margin-right:8px;' },
+				{ name: 'cancelBtn', kind: 'Button', caption: 'Cancel',
+				  onclick: 'cancelTapped', className: 'enyo-button-light' }
 			]}
 		  ]
 		},
 
-		{ name: 'dlgBox', kind: BoxNet.Widgets.MsgBoxDialog },
-
-		// ── OAuth "waiting on relay" modal ─────────────────────────────────────
-		// Login/consent happens elsewhere (see api.js), this dialog just polls
-		// the relay server for the resulting code.
-		{ name: 'oauthPopup', kind: 'ModalDialog', lazy: true,
-		  style: 'width:480px;', scrim: true,
-		  caption: 'Sign in to Box', showing: false,
-		  components: [
-			{ kind: 'VFlexBox', style: 'width:100%;padding:12px;', components: [
-				{ content: 'Sign in to Box on another device or computer, ' +
-				           'then return here — this updates automatically.',
-				  style: 'font-size:14px;color:#444;text-align:center;' +
-				         'padding:8px 4px 16px;' },
-				{ name: 'oauthSpinner', kind: 'Spinner', showing: true,
-				  style: 'margin:0 auto 12px;' },
-				{ name: 'debugLabel', content: '', allowHtml: false,
-				  style: 'font-size:10px;color:#999;padding:4px;' +
-				         'word-break:break-all;white-space:pre-wrap;' +
-				         'max-height:120px;overflow-y:auto;' +
-				         'border-top:1px solid #eee;margin-top:8px;' },
-				{ kind: 'HFlexBox', style: '-webkit-box-pack:center;padding-top:12px;',
-				  components: [
-					{ name: 'reopenBrowserBtn', kind: 'Button',
-					  caption: 'Check Again', onclick: 'oauthRetryPollTapped',
-					  className: 'enyo-button-light', style: 'margin-right:8px;' },
-					{ name: 'cancelOAuthBtn', kind: 'Button',
-					  caption: 'Cancel', onclick: 'oauthCancelTapped',
-					  className: 'enyo-button-light' }
-				  ]
-				}
-			]}
-		  ]
-		}
+		{ name: 'dlgBox', kind: BoxNet.Widgets.MsgBoxDialog }
 	],
 
 	create: function () {
 		this.inherited(arguments);
+		this._code        = '';
+		this._pollTimer   = null;
 		this._codeHandled = false;
-		this._debugLog = [];
 	},
 
 	reset: function () {
+		this._stopPolling();
 		this.$.spinner.hide();
+		this.$.codePanel.hide();
+		this.$.startPanel.show();
 		this.enableUI(true);
 	},
 
@@ -107,37 +97,7 @@ enyo.kind({
 		this.$.submitButton.disabled = !flag;
 	},
 
-	// Temporary on-screen diagnostics for OAuth flow debugging. Keeps a short
-	// scrolling history (newest last) instead of overwriting.
-	_debug: function (msg) {
-		if (!this.$.debugLabel) return;
-		this._debugLog.push(String(msg));
-		if (this._debugLog.length > 8) this._debugLog.shift();
-		this.$.debugLabel.setContent(this._debugLog.join('\n'));
-	},
-
-	// ── Developer token path ──────────────────────────────────────────────────
-
-	devTokenTapped: function () {
-		var token = (this.$.devTokenInput.getValue() || '').trim();
-		if (!token) return;
-
-		this.$.devTokenBtn.disabled = true;
-
-		BoxNet.Globals.authToken    = token;
-		BoxNet.Globals.refreshToken = '';
-		BoxNet.Globals.loginId      = '';
-
-		localStorage['boxnet.authToken']    = token;
-		localStorage['boxnet.refreshToken'] = '';
-		// Developer tokens last 60 minutes
-		localStorage['boxnet.tokenExpiry']  = Date.now() + (60 * 60 * 1000);
-		localStorage.removeItem('boxnet.loginId');
-
-		BoxNet.fireEvent(this, this.onLoginSuccess);
-	},
-
-	// ── OAuth path ────────────────────────────────────────────────────────────
+	// ── Brokered OAuth path ───────────────────────────────────────────────────
 
 	submitButton_Tapped: function () {
 		if (BoxNet.getApplication().isConnectionAvailable === false) {
@@ -153,23 +113,38 @@ enyo.kind({
 		this._codeHandled = false;
 		BoxNet.fireEvent(this, this.onAuthenticationStart);
 
-		// Temporary: neither on-device browser can render Box's OAuth consent
-		// page, so login/consent happens elsewhere (see the URL given out of
-		// band) and this dialog just polls a relay server for the resulting
-		// code instead of waiting on a local listener or opening a browser.
-		this._debug('waiting for code from relay...');
-		if (this.$.oauthPopup.lazy) {
-			this.$.oauthPopup.validateComponents();
-		}
-		this.$.oauthPopup.openAtCenter();
-		this._startStallWatch();
-		this._pollForCode();
+		this.log('requesting code: GET ' + BoxNet.Api._brokerUrl('get-code'));
+		BoxNet.Api.getAuthCode(this, 'gotAuthCode');
 	},
 
-	_pollForCode: function () {
+	gotAuthCode: function (xhr) {
+		this.$.spinner.hide();
+		this.log('getAuthCode reply: status=' + (xhr && xhr.status) +
+		          ' len=' + String(xhr && xhr.responseText).length +
+		          ' body=' + String(xhr && xhr.responseText).slice(0, 160));
+		var json = this._parse(xhr);
+		if (!json || !json.code || !json.useUrl) {
+			this._fail('Could not start sign-in. Please check your connection and try again.');
+			return;
+		}
+
+		this._code   = json.code;
+		this._pollMs = (json.pollSeconds ? json.pollSeconds : 3) * 1000;
+
+		// Populate + reveal the inline code panel (plain controls, always created).
+		this.$.codeUrl.setContent(json.useUrl);
+		this.$.codeValue.setContent(json.code);
+		this.$.codeStatus.setContent('Waiting for you to finish signing in…');
+
+		this.$.startPanel.hide();
+		this.$.codePanel.show();
+		this.log('code shown: ' + json.code + ' @ ' + json.useUrl);
+		this._startPolling();
+	},
+
+	_startPolling: function () {
 		this._stopPolling();
-		this._pollTimer = setInterval(enyo.bind(this, '_checkRelay'), 3000);
-		this._checkRelay();
+		this._pollTimer = setInterval(enyo.bind(this, '_poll'), this._pollMs || 3000);
 	},
 
 	_stopPolling: function () {
@@ -179,78 +154,71 @@ enyo.kind({
 		}
 	},
 
-	_checkRelay: function () {
+	_poll: function () {
+		if (this._codeHandled || !this._code) return;
+		BoxNet.Api.checkAuthCode(this._code, this, 'checkedCode');
+	},
+
+	checkNowTapped: function () {
+		this.$.codeStatus.setContent('Checking…');
+		this._poll();
+	},
+
+	checkedCode: function (xhr) {
 		if (this._codeHandled) return;
-		enyo.xhr.request({
-			url:      BoxNet.Api.REDIRECT_URI.replace('/callback', '/check'),
-			method:   'GET',
-			callback: enyo.bind(this, '_relayCheckCallback')
-		});
-	},
+		var json = this._parse(xhr);
 
-	_relayCheckCallback: function (inResponse, inXhr) {
-		var status = (inXhr && inXhr.status !== undefined) ? inXhr.status : '?';
-		var raw    = (inXhr && inXhr.responseText) || '';
-		try {
-			var json = raw ? JSON.parse(raw) : null;
-			if (json && json.code) {
-				this._debug('relay returned code');
-				this._captureCode(json.code);
-			} else {
-				this._debug('poll ok, status=' + status + ' len=' + raw.length);
-			}
-		} catch (e) {
-			// Log status + a short raw snippet so we can see exactly what the
-			// device received (HTML error page? empty? garbled bytes?) instead
-			// of just knowing JSON.parse failed.
-			this._debug('poll parse error, status=' + status + ' raw=' +
-			            JSON.stringify(raw.slice(0, 60)));
+		if (json && json.status === 'ready' && json.access_token) {
+			this.log('tokens received, finishing login');
+			this._captureTokens(json);
+			return;
 		}
-	},
-
-	oauthRetryPollTapped: function () {
-		this._debug('checking relay again...');
-		this._pollForCode();
-	},
-
-	// Logs a marker if no new service event has landed in 5s, so a stalled
-	// redirect is visible on-screen instead of looking identical to one
-	// that's just waiting on the user to finish in the browser.
-	_startStallWatch: function () {
-		this._lastLogLen = this._debugLog.length;
-		this._stopStallWatch();
-		this._stallTimer = setInterval(enyo.bind(this, '_checkStall'), 5000);
-	},
-
-	_stopStallWatch: function () {
-		if (this._stallTimer) {
-			clearInterval(this._stallTimer);
-			this._stallTimer = null;
+		if (xhr && xhr.status === 404) {
+			this._stopPolling();
+			this.$.codeStatus.setContent('That code expired. Tap Cancel, then Log In again.');
+			return;
 		}
+		this.$.codeStatus.setContent('Waiting for you to finish signing in…');
 	},
 
-	_checkStall: function () {
-		if (this._debugLog.length === this._lastLogLen) {
-			this._debug('(no new events for 5s+)');
-		}
-		this._lastLogLen = this._debugLog.length;
-	},
-
-	_captureCode: function (code) {
-		if (this._codeHandled) return;
+	_captureTokens: function (tokens) {
 		this._codeHandled = true;
 		this._stopPolling();
-		this._stopStallWatch();
-		this.$.oauthPopup.close();
-		BoxNet.getApplication()._oauthHandleCode(code, this);
+		this.$.codePanel.hide();
+		this.$.startPanel.show();
+		BoxNet.getApplication()._oauthApplyTokens(tokens, this);
 	},
 
-	oauthCancelTapped: function () {
+	cancelTapped: function () {
 		this._stopPolling();
-		this._stopStallWatch();
-		this.$.oauthPopup.close();
-		this.$.spinner.hide();
+		this._code = '';
+		this.$.codePanel.hide();
+		this.$.startPanel.show();
 		this.enableUI(true);
 		BoxNet.fireEvent(this, this.onLoginFail);
+	},
+
+	_fail: function (msg) {
+		this.warn('login failed: ' + msg);
+		this._stopPolling();
+		this.$.codePanel.hide();
+		this.$.startPanel.show();
+		this.enableUI(true);
+		this.$.spinner.hide();
+		this.$.dlgBox.showMessage({ message: msg, title: 'Sign-in problem' });
+		BoxNet.fireEvent(this, this.onLoginFail);
+	},
+
+	// Parse a broker JSON response defensively (old WebKit, no fetch/Promises).
+	// Logging uses this.log()/this.warn() (enyo.log under the hood) so output
+	// goes to the console (/var/log/messages, via `palm-log com.box.webos`) and
+	// its verbosity is controlled by framework_config.json's logLevel.
+	_parse: function (xhr) {
+		try {
+			var raw = xhr && xhr.responseText;
+			return raw ? JSON.parse(raw) : null;
+		} catch (e) {
+			return null;
+		}
 	}
 });

@@ -55,12 +55,18 @@ else
 	echo "WARNING: dbus file not found at ${SERVICE_PATH}"
 fi
 
-# Restart any running node service so it picks up the new registration
-killall -q node 2>/dev/null || true
+# IMPORTANT: do NOT `killall node` here. WOSQI/opkg runs this script
+# synchronously and rolls the install back if it doesn't return promptly.
+# Blanket-killing every node process during the install can take out the
+# installer's own helper services, which shows up as a hang followed by
+# "app could not be installed". The new service registration is picked up on
+# the next Luna restart / reboot, or when the service is next launched on
+# demand — no in-install restart is needed.
 
-# Ask the system to rescan installed services
+# Refresh the service registry, but detached and backgrounded so a slow or
+# hung scan can never stall the synchronous installer.
 if [ -x /usr/bin/ls-control ]; then
-	/usr/bin/ls-control scan-services 2>/dev/null || true
+	( /usr/bin/ls-control scan-services >/dev/null 2>&1 & ) || true
 fi
 
 exit 0

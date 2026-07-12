@@ -10,6 +10,8 @@ rm -f "/var/palm/ls2/roles/pub/${SERVICE_NAME}.json"
 rm -f "/var/palm/ls2/services/prv/${SERVICE_NAME}.service"
 rm -f "/var/palm/ls2/services/pub/${SERVICE_NAME}.service"
 
-killall -q node 2>/dev/null || true
+# Deliberately no `killall node` here either: on an upgrade this prerm runs
+# just before the new version's postinst, and killing node mid-install is the
+# same hang/rollback risk described there.
 
 exit 0

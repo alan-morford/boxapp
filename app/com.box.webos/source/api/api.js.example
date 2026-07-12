@@ -1,59 +1,53 @@
 /**
  * api.js — Box Platform API v2.0 for webOS
- * Replaces the defunct Box.NET v1.0 REST API
+ * Replaces the defunct Box.NET v1.0 REST API.
+ *
+ * Login no longer happens on the device. It is brokered by the shared webOS
+ * OAuth helper (oauth.wosa.link) using the code-based flow:
+ *
+ *   1. device  → GET  /box/get-code           (mint a short code)
+ *   2. user    → opens oauth.wosa.link/box in a real browser, enters the code,
+ *                approves access on Box's consent screen there
+ *   3. broker  → exchanges the auth code for tokens SERVER-SIDE (the client
+ *                secret lives only on the broker, never in this app)
+ *   4. device  → polls GET /box/check-code?code=…  until tokens come back
+ *   5. device  → GET  /box/refresh?refresh_token=… when the access token expires
+ *
+ * This sidesteps two hard webOS problems at once:
+ *   - the device's 2009-era TLS can't reach Box's OAuth endpoints, and
+ *   - Box's consent page won't render in any on-device browser.
+ * See the webOS OAuth broker project for the server side.
  */
 
 BoxNet.Api = {};
 
-// Copy this file to api.js and fill in your own Box developer app
-// credentials (https://app.box.com/developers/console). Create a "Custom
-// App" with OAuth 2.0 auth, and register a redirect URI matching whatever
-// you set REDIRECT_URI to below.
-BoxNet.Api.CLIENT_ID     = 'YOUR_BOX_CLIENT_ID';
-BoxNet.Api.CLIENT_SECRET = 'YOUR_BOX_CLIENT_SECRET';
-
-// IMPORTANT — see README.md "OAuth login" section. Neither on-device
-// browser can render Box's OAuth consent page, so login currently requires
-// an external relay server (source + setup not included here — this was a
-// personal, session-specific workaround, not a packaged solution). A
-// general-purpose OAuth method for other users is planned for a future
-// update. Point this at your own relay's /callback endpoint, or at
-// http://127.0.0.1:9080 if you revive the original loopback-listener
-// approach (see AwaitOAuthCodeAssistant.js in the service, currently
-// unused dead code but left in place).
-BoxNet.Api.REDIRECT_URI  = 'YOUR_OAUTH_REDIRECT_URI';
+// ─── Broker configuration ─────────────────────────────────────────
+// Copy this file to api.js. Point BROKER_BASE_URL at your broker and set
+// APP_NAME to the app folder you configured on it (apps/<APP_NAME>/config.php).
+// No Box client id/secret is needed here anymore — the broker holds them.
+BoxNet.Api.BROKER_BASE_URL = 'https://oauth.wosa.link';
+BoxNet.Api.APP_NAME        = 'box';
 
 BoxNet.Api.API_BASE    = 'https://api.box.com/2.0';
 BoxNet.Api.UPLOAD_BASE = 'https://upload.box.com/api/2.0';
 
-BoxNet.Api.OAUTH_AUTH_URL   = 'https://account.box.com/api/oauth2/authorize';
-BoxNet.Api.OAUTH_TOKEN_URL  = 'https://api.box.com/oauth2/token';
-BoxNet.Api.OAUTH_REVOKE_URL = 'https://api.box.com/oauth2/revoke';
-
 // Stored by getCall/postCall so parsers can read the raw xhr without touching view files
 BoxNet.Api._lastXhr = null;
 
-// ─── OAuth helpers ────────────────────────────────────────────────
+// ─── Broker (login) helpers ───────────────────────────────────────
 
-BoxNet.Api.oauthAuthUrl = function () {
-    return BoxNet.Api.OAUTH_AUTH_URL +
-        '?client_id='    + BoxNet.Api.CLIENT_ID +
-        '&redirect_uri=' + encodeURIComponent(BoxNet.Api.REDIRECT_URI) +
-        '&response_type=code';
+BoxNet.Api._brokerUrl = function (endpoint, extra) {
+    var url = BoxNet.Api.BROKER_BASE_URL + '/' + endpoint + '.php' +
+              '?app=' + encodeURIComponent(BoxNet.Api.APP_NAME);
+    return extra ? (url + extra) : url;
 };
 
-BoxNet.Api.exchangeCodeForToken = function (code, callbackTarget, callbackMethod) {
-    var body = 'grant_type=authorization_code' +
-               '&client_id='     + BoxNet.Api.CLIENT_ID +
-               '&client_secret=' + BoxNet.Api.CLIENT_SECRET +
-               '&redirect_uri='  + encodeURIComponent(BoxNet.Api.REDIRECT_URI) +
-               '&code='          + encodeURIComponent(code);
-
+// Ask the broker for a fresh activation code. Callback receives the raw xhr;
+// the JSON body is { code, useUrl, pollSeconds, flow }.
+BoxNet.Api.getAuthCode = function (callbackTarget, callbackMethod) {
     enyo.xhr.request({
-        url:     BoxNet.Api.OAUTH_TOKEN_URL,
-        method:  'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body:    body,
+        url:     BoxNet.Api._brokerUrl('get-code'),
+        method:  'GET',
         callback: function (inResp, inXhr) {
             BoxNet.Api._lastXhr = inXhr;
             callbackTarget[callbackMethod](inXhr);
@@ -61,17 +55,27 @@ BoxNet.Api.exchangeCodeForToken = function (code, callbackTarget, callbackMethod
     });
 };
 
+// Poll the broker to see whether the user has finished signing in. The JSON
+// body is { status:"pending" } or { status:"ready", access_token, refresh_token,
+// expires_in, token_type } (then the record is deleted server-side).
+BoxNet.Api.checkAuthCode = function (code, callbackTarget, callbackMethod) {
+    enyo.xhr.request({
+        url:     BoxNet.Api._brokerUrl('check-code', '&code=' + encodeURIComponent(code)),
+        method:  'GET',
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
+// Refresh an expired access token via the broker (which holds the client
+// secret). JSON body: { status:"ready", access_token, refresh_token, expires_in }
+// on success, { status:"invalid_grant" } if the refresh token is truly dead.
 BoxNet.Api.refreshAccessToken = function (refreshToken, callbackTarget, callbackMethod) {
-    var body = 'grant_type=refresh_token' +
-               '&client_id='     + BoxNet.Api.CLIENT_ID +
-               '&client_secret=' + BoxNet.Api.CLIENT_SECRET +
-               '&refresh_token=' + encodeURIComponent(refreshToken);
-
     enyo.xhr.request({
-        url:     BoxNet.Api.OAUTH_TOKEN_URL,
-        method:  'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body:    body,
+        url:     BoxNet.Api._brokerUrl('refresh', '&refresh_token=' + encodeURIComponent(refreshToken)),
+        method:  'GET',
         callback: function (inResp, inXhr) {
             BoxNet.Api._lastXhr = inXhr;
             callbackTarget[callbackMethod](inXhr);
@@ -79,21 +83,12 @@ BoxNet.Api.refreshAccessToken = function (refreshToken, callbackTarget, callback
     });
 };
 
-BoxNet.Api.revokeToken = function (token, callbackTarget, callbackMethod) {
-    var body = 'client_id='      + BoxNet.Api.CLIENT_ID +
-               '&client_secret=' + BoxNet.Api.CLIENT_SECRET +
-               '&token='         + encodeURIComponent(token);
-
-    enyo.xhr.request({
-        url:     BoxNet.Api.OAUTH_REVOKE_URL,
-        method:  'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body:    body,
-        callback: function (inResp, inXhr) {
-            if (callbackTarget && callbackMethod)
-                callbackTarget[callbackMethod](inXhr);
-        }
-    });
+// Logout is local-only: we can't revoke server-side without the client secret
+// (which we deliberately don't ship). Clearing the device's stored tokens makes
+// them unusable. logoutUrl still returns a harmless reachable URL so the
+// existing getCall-based logout handlers keep working unchanged.
+BoxNet.Api.logoutUrl = function (authToken) {
+    return BoxNet.Api.BROKER_BASE_URL + '/';
 };
 
 // ─── Core XHR wrappers ───────────────────────────────────────────
@@ -190,10 +185,6 @@ BoxNet.Api.getFileInfoUrl = function (authToken, fileId) {
 BoxNet.Api.deleteFileUrl = function (authToken, targetType, targetId) {
     var type = (targetType === 'folder') ? 'folders' : 'files';
     return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
-};
-
-BoxNet.Api.logoutUrl = function (authToken) {
-    return BoxNet.Api.OAUTH_REVOKE_URL;
 };
 
 BoxNet.Api.searchUrl = function (authToken, query, sort, page, pageSize, direction, params) {

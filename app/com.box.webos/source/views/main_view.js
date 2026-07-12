@@ -212,10 +212,13 @@ enyo.kind({
 		if (response.status == 'logout_ok' || response.status == 'not_logged_in') 
 		{
 			// clear the authentication token and login vars...
-			delete localStorage['boxnet.authToken'];			
+			delete localStorage['boxnet.authToken'];
 			delete localStorage['boxnet.loginId'];
+			delete localStorage['boxnet.refreshToken'];
+			delete localStorage['boxnet.tokenExpiry'];
 			delete BoxNet.Globals['authToken'];
 			delete BoxNet.Globals['loginId'];
+			delete BoxNet.Globals['refreshToken'];
 			
 			//this.$.spinner.show();
 			

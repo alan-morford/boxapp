@@ -72,13 +72,6 @@
 			 "assistant": "CurlUploadCommandAssistant",
 			 "subscribe": true,
 			 "public": true
-			 },
-
-			 {
-			 "name": "awaitCode",
-			 "assistant": "AwaitOAuthCodeAssistant",
-			 "subscribe": true,
-			 "public": true
 			 }
 		]
 	}]

@@ -20,10 +20,8 @@
  * Assistant.js) because its real result only becomes available inside
  * child_process.execFile's callback, well after the service's run() already
  * returned — non-subscribed commands were found to silently drop any
- * future.result assigned that late, matching how AwaitOAuthCodeAssistant.js
- * (the one other async-result command in this service) is the one place
- * that reliably works. The service sends an immediate {subscribed:true} ack
- * first, then the real result once curl finishes.
+ * future.result assigned that late. The service sends an immediate
+ * {subscribed:true} ack first, then the real result once curl finishes.
  */
 
 enyo.kind ({
@@ -108,6 +106,7 @@ enyo.kind ({
 		if (inResp && inResp.subscribed) return;
 
 		this._stopCurlRequest();
+		this.lastResult = inResp || {};
 		this.totalSize = inResp ? inResp.fileSize : null;
 		this.amountReceived = inResp ? inResp.fileSize : null;
 		BoxNet.fireEvent (this, this.onUpdateProgress);
@@ -118,8 +117,18 @@ enyo.kind ({
 	curlDownloadFailure: function (inSender, inResp) {
 		this._log('startDownload: CurlDownload FAILED: ' + enyo.json.stringify(inResp));
 		this._stopCurlRequest();
+		this.lastResult = inResp || {};
 		this.status = 'interrupted';
 		BoxNet.fireEvent (this, this.onDownloadCompleted, this.status);
+	},
+
+	// Short human-readable reason for the last outcome, for a banner message.
+	getResultReason: function () {
+		var r = this.lastResult || {};
+		if (r.httpCode && r.httpCode !== '200') return 'HTTP ' + r.httpCode;
+		if (r.curlMeaning) return r.curlMeaning;
+		if (r.error)       return String(r.error);
+		return 'download failed';
 	},
 
 	_stopCurlRequest: function () {

@@ -16,6 +16,7 @@ enyo.depends (
 	"source/models/downloaded_files.js",
 	"source/models/folder_map.js",
 	
+	"source/Dashboard.js",
 	"source/tasks/download_manager.js",
 	"source/tasks/upload_manager.js",
 	"source/tasks/dashboard_sample.js",

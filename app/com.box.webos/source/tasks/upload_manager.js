@@ -38,7 +38,7 @@ enyo.kind ({
 
 				{
 				name: "dashboard",
-		  		kind: "Dashboard",
+		  		kind: "BoxNet.Dashboard",
 		  		layers: null
 				}
 	],
@@ -145,6 +145,7 @@ enyo.kind ({
 		this.currentUploadingIndex = 0;
 		var str = "Uploading  " +this.uploadFileArrayObj[this.currentUploadingIndex].fileName;
 
+		enyo.windows.addBannerMessage("Uploading…", "{}", "images/ic_status_upload.png");
 		var uploadingLayer = {
                 title: "Uploading...",
                 text: str,
@@ -231,6 +232,7 @@ enyo.kind ({
 		if (flagSuccess) {
 			this._log('startUpload: Box-reported size=' + response.files[0].size);
 
+			enyo.windows.addBannerMessage("Uploaded", "{}", "images/ic_status_check.png");
 			var uploadedLayer = {
                 title: "Uploaded",
                 text:  "1 file Successfully Uploaded",
@@ -238,6 +240,7 @@ enyo.kind ({
        		};
        		this.$.dashboard.setLayers([uploadedLayer]);
 		} else {
+			enyo.windows.addBannerMessage("Upload failed", "{}", "images/ic_status_upload.png");
 			this.$.dashboard.pop();
 		}
 
