@@ -13,8 +13,8 @@ enyo.kind ({
 	components:[
 		
 		
-		{ name: "dashboard", 
-		  kind: "Dashboard",
+		{ name: "dashboard",
+		  kind: "BoxNet.Dashboard",
 		  layers: null
 		},
 				
@@ -132,16 +132,18 @@ enyo.kind ({
 		downloadItem.downloader = downloader;
 		this.downloads.push (downloadItem);
 		
+		// webOS pattern: the banner pops to alert; the dashboard persists in the
+		// notification bar as the reminder. Fire both.
+		enyo.windows.addBannerMessage("Downloading…", "{}", "images/ic_download.png");
+
 		var str = fileName + " is Saving";
-		
 		var downloadingLayer = {
-                title: "Saving...",
-                text: str,
-                icon: "images/ic_download.png"
-        };
-        this.$.dashboard.setLayers([downloadingLayer]);
-        
-     			
+			title: "Saving...",
+			text:  str,
+			icon:  "images/ic_download.png"
+		};
+		this.$.dashboard.setLayers([downloadingLayer]);
+
 		downloader.startDownload ();
 		return this.$.downloader;
 	},
@@ -179,18 +181,25 @@ enyo.kind ({
 
 		BoxNet.fireEvent (this, this.onDownloadProgress, downloadItem);
 
-		var str = downloadItem.fileName +" Successfully Saved";
-		var downloadedLayer = {
-                title: "Saved",
-                text:  str,
-               	icon: "images/ic_status_check.png"
-        };
+		var ok   = (inSender.getStatus() === 'completed');
+		var name = downloadItem.fileName;
 
-        this.$.dashboard.setLayers([downloadedLayer]);
-
-
-		console.log ('Download of file:' + downloadItem.fileName +
-					 ' id: ' + downloadItem.fileId + ' completed...');
+		if (ok) {
+			// Banner pops; dashboard persists. Detail to the console.
+			enyo.windows.addBannerMessage("Saved", "{}", "images/ic_status_check.png");
+			this.$.dashboard.setLayers([{ title: "Saved", text: name + " Successfully Saved",
+			                              icon: "images/ic_status_check.png" }]);
+			enyo.log('download ok: ' + name + ' id=' + downloadItem.fileId +
+			         ' bytes=' + downloadItem.downloader.getAmountReceived());
+		} else {
+			// Failure wasn't wired to the Dashboard before — clear the "Saving..."
+			// layer and show a short banner; full reason to the console.
+			this.$.dashboard.setLayers([]);
+			var reason = downloadItem.downloader.getResultReason
+			           ? downloadItem.downloader.getResultReason() : 'download failed';
+			enyo.windows.addBannerMessage("Download failed", "{}", "images/ic_download.png");
+			enyo.warn('download failed: ' + name + ' id=' + downloadItem.fileId + ' reason=' + reason);
+		}
 
 		// Temporary diagnostic: the downloader reporting "completed" only means
 		// the HTTP transaction finished, not that the saved content is valid

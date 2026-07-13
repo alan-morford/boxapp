@@ -930,12 +930,25 @@ enyo.kind ({
 	},
 	
 	onDownloadComplete: function (inSender, inItem) {
-		if (inItem.fileId = this.fileInfo.id) {
+		if (inItem.fileId == this.fileInfo.id) {          // was '=' (assignment) — a real bug
 			inSender.setEventTarget (null);
-						
+
 			// show the controls back when download completes.
 			this.$.progressStatus.hide ();
 			this.$.controls.show ();
+
+			// If the download failed, don't mark it "Saved" or try to open it.
+			// download_manager already shows a "Download failed" banner, so we
+			// just log and bail (no duplicate banner).
+			if (inItem.downloader && inItem.downloader.getStatus () !== 'completed') {
+				var reason = inItem.downloader.getResultReason ?
+				             inItem.downloader.getResultReason () : 'download failed';
+				enyo.warn ('open aborted — download failed: ' + this.fileInfo.name +
+				           ' reason=' + reason);
+				this.autoOpen = false;
+				return;
+			}
+
 			this.$.fileUpdatedSaveInfo.setContent ('Saved');
 			this.$.fileIconImageSave.show();
 			this.$.fileIconImage.show();
@@ -945,14 +958,14 @@ enyo.kind ({
 				this.autoOpen = false;
 
 				var folderMap = BoxNet.Models.getFolderMap ();
-				
+
 				if (folderMap.folderExists (this.fileInfo.parentId)) {
-					var path = BoxNet.DOWNLOAD_PATH + 
+					var path = BoxNet.DOWNLOAD_PATH +
 								folderMap.getFolderName (this.fileInfo.parentId) + '/' +
 								this.fileInfo.name;
 					this.doOpenFile (path);
 				}
-			}			
+			}
 		}
 	},
 	
@@ -1031,7 +1044,10 @@ enyo.kind ({
 			}
 		}
 	},
-	boxSrvcCheckFileExistenceAndOpen_Failure: function () {
-		console.log ('FileExists failed.');
+	boxSrvcCheckFileExistenceAndOpen_Failure: function (inSender, inResp) {
+		// The one Open-File path that was otherwise silent: the local
+		// file-exists check itself errored, so we can neither open nor download.
+		enyo.windows.addBannerMessage ("Could not open", "{}", "images/ic_download.png");
+		enyo.warn ('open failed — FileExists check errored: ' + enyo.json.stringify (inResp));
 	}
 });

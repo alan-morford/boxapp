@@ -8,8 +8,7 @@ enyo.kind({
 		  kind: "ApplicationEvents",
 		  onOpenAppMenu:         'openAppMenuHandler',
 		  onCloseAppMenu:        'closeAppMenuHandler',
-		  onWindowRotated:       'windowRotatedHandler',
-		  onApplicationRelaunch: 'relaunchHandler'
+		  onWindowRotated:       'windowRotatedHandler'
 		},
 
 		{ kind: "PalmService",
@@ -27,18 +26,6 @@ enyo.kind({
 		  method: "open",
 		  onSuccess: "appManagerSrvc_onSuccess",
 		  onFailure: "appManagerSrvc_onFailure"
-		},
-
-		// Registers this app as the OS-level handler for the OAuth loopback
-		// callback URL, so webOS relaunches/foregrounds us directly when it's
-		// opened, rather than leaving the user stuck in the browser that ran
-		// the login. See relaunchHandler below.
-		{ name: "redirectHandlerSrvc",
-		  kind: enyo.PalmService,
-		  service: BoxNet.APP_MANAGER_SERVICE,
-		  method: "addRedirectHandler",
-		  onSuccess: "redirectHandlerSrvc_onSuccess",
-		  onFailure: "redirectHandlerSrvc_onFailure"
 		},
 
 		// Temporary diagnostic: tests whether our own Node service can complete
@@ -83,7 +70,6 @@ enyo.kind({
 		enyo.keyboard.setResizesWindow(false);
 
 		this.callWifiConnection();
-		this.registerOAuthRedirectHandler();
 
 		var authToken    = localStorage['boxnet.authToken'];
 		var refreshToken = localStorage['boxnet.refreshToken'];
@@ -113,22 +99,6 @@ enyo.kind({
 		this.$.wifiService.call({});
 	},
 
-	registerOAuthRedirectHandler: function () {
-		this.$.redirectHandlerSrvc.call({
-			appId:      BoxNet.APP_ID,
-			urlPattern: BoxNet.OAUTH_REDIRECT_URL_PATTERN,
-			schemeForm: false
-		});
-	},
-
-	redirectHandlerSrvc_onSuccess: function (inSender, inResponse) {
-		console.log("redirectHandlerSrvc_onSuccess: " + JSON.stringify(inResponse));
-	},
-
-	redirectHandlerSrvc_onFailure: function (inSender, inResponse) {
-		console.log("redirectHandlerSrvc_onFailure: " + JSON.stringify(inResponse));
-	},
-
 	handlerOnSuccess: function (inSender, inResponse) {
 		this.isConnectionAvailable = inResponse.isInternetConnectionAvailable;
 	},
@@ -145,33 +115,37 @@ enyo.kind({
 		this.$.logSrvc.call({ message: msg }, { method: 'AppendLog' });
 	},
 
+	// Handles the broker's /refresh response. The broker does the actual token
+	// refresh with Box (using the client secret it holds) and answers with:
+	//   { status:"ready", access_token, refresh_token, expires_in }  — success
+	//   { status:"invalid_grant" }                                   — real logout
+	//   any other / HTTP 5xx / no body                               — inconclusive
+	// so we can still distinguish a genuine dead token from a network blip.
 	refreshTokenCallback: function (xhr) {
 		var httpStatus = xhr && xhr.status;
 		this._log('refreshTokenCallback: httpStatus=' + httpStatus +
 		          ' responseText(first 200)=' + String(xhr && xhr.responseText).slice(0, 200));
 		try {
 			var json = xhr && xhr.responseText ? JSON.parse(xhr.responseText) : null;
-			if (json && json.access_token) {
+			if (json && json.status === 'ready' && json.access_token) {
 				BoxNet.Globals.authToken    = json.access_token;
 				BoxNet.Globals.refreshToken = json.refresh_token || BoxNet.Globals.refreshToken;
 				localStorage['boxnet.authToken']    = json.access_token;
 				localStorage['boxnet.refreshToken'] = BoxNet.Globals.refreshToken;
 				localStorage['boxnet.tokenExpiry']  = Date.now() + ((json.expires_in || 3600) * 1000);
 				setTimeout(enyo.bind(this, 'showMainPage'), 200);
-			} else if (httpStatus === 400 || httpStatus === 401) {
-				// Box explicitly rejected the refresh token (expired/revoked)
-				// — a genuine logout, not a network hiccup.
+			} else if (json && json.status === 'invalid_grant') {
+				// The broker confirmed Box rejected the refresh token
+				// (expired/revoked) — a genuine logout, not a network hiccup.
 				this._log('refreshTokenCallback: genuine refresh rejection, logging out');
 				this._clearStoredTokens();
 				setTimeout(enyo.bind(this, 'showHomePage'), 200);
 			} else {
-				// Inconclusive network failure (status 0/timeout, 5xx,
-				// malformed response) — don't log the user out over a brief
-				// connectivity blip. Keep the existing tokens and proceed;
-				// individual API calls will surface their own errors if the
-				// token really is bad, and the next periodic session check
-				// (or next app launch) will retry the refresh.
-				this._log('refreshTokenCallback: inconclusive network failure, NOT logging out');
+				// Inconclusive failure (broker 5xx, status 0/timeout, malformed
+				// body) — don't log the user out over a brief blip. Keep the
+				// existing tokens and proceed; the next session check or app
+				// launch retries the refresh.
+				this._log('refreshTokenCallback: inconclusive failure, NOT logging out');
 				setTimeout(enyo.bind(this, 'showMainPage'), 200);
 			}
 		} catch (e) {
@@ -231,31 +205,30 @@ enyo.kind({
 		BoxNet.Widgets.getHomePageView().upgradeUserAccountCall();
 	},
 
-	// ── OAuth 2.0 login ───────────────────────────────────────────
+	// ── OAuth login (brokered) ────────────────────────────────────
 
-	// Guards against the OAuth code being handled twice: it can arrive via the
-	// local awaitCode service subscription (login.js) AND via relaunchHandler
-	// below (if the redirect-handler registration causes webOS to relaunch us
-	// directly) — whichever fires first wins. Reset in openOAuthBrowser, since
-	// that's the shared entry point for both the initial attempt and retries.
-	_oauthHandleCode: function (code, loginFormRef) {
+	// Called by login.js once the broker hands back a ready token set
+	// (access_token / refresh_token / expires_in). The device never sees the
+	// client secret and never talks to Box's OAuth endpoints — the broker did
+	// all of that server-side. We just persist the tokens and fetch account
+	// info for display. Guarded so it only runs once per login attempt.
+	_oauthApplyTokens: function (tokens, loginFormRef) {
 		if (this._oauthCodeHandled) return;
 		this._oauthCodeHandled = true;
 		if (loginFormRef) this._oauthLoginForm = loginFormRef;
-		BoxNet.Api.exchangeCodeForToken(code, this, '_oauthTokenCallback');
-	},
 
-	_oauthTokenCallback: function (xhr) {
-		var response = BoxNet.Api.parseGetAuthTokenResponse(null);
-		if (response.status !== 'get_auth_token_ok') {
+		if (!tokens || !tokens.access_token) {
+			this._oauthCodeHandled = false;
 			this._oauthFinish(false);
 			return;
 		}
-		BoxNet.Globals.authToken    = response.authToken;
-		BoxNet.Globals.refreshToken = response.refreshToken;
-		localStorage['boxnet.authToken']    = response.authToken;
-		localStorage['boxnet.refreshToken'] = response.refreshToken;
-		localStorage['boxnet.tokenExpiry']  = Date.now() + ((response.expiresIn || 3600) * 1000);
+
+		BoxNet.Globals.authToken    = tokens.access_token;
+		BoxNet.Globals.refreshToken = tokens.refresh_token || '';
+		localStorage['boxnet.authToken']    = tokens.access_token;
+		localStorage['boxnet.refreshToken'] = BoxNet.Globals.refreshToken;
+		localStorage['boxnet.tokenExpiry']  = Date.now() + ((tokens.expires_in || 3600) * 1000);
+
 		BoxNet.Api.getCall(BoxNet.Api.getAccountInfoUrl(), this, '_oauthUserInfoCallback');
 	},
 
@@ -276,33 +249,12 @@ enyo.kind({
 			if (lf.$.spinner) lf.$.spinner.hide();
 			BoxNet.fireEvent(lf, success ? lf.onLoginSuccess : lf.onLoginFail);
 		} else if (success) {
-			// No login form reference — this came from relaunchHandler, meaning
-			// the OS foregrounded us directly via the redirect handler rather
-			// than the code being caught while the login form was on-screen.
+			// No login form reference (defensive) — just proceed to the app.
 			this.showMainPage();
 		}
 	},
 
 	// ── App launcher helpers ──────────────────────────────────────
-
-	// Launches QupZilla (Qt5/QtWebEngine, Chromium ~56) for the OAuth
-	// login/consent step. Both the embedded WebView AND the stock system
-	// browser share webOS's legacy WebKit, which can't render any web
-	// content once past Box's plain login form (confirmed: page goes blank
-	// after login in both). QupZilla is a much newer, actively-maintained
-	// engine already installed on this device. Uses applicationManager's
-	// "launch" method with array-form params (id + [url]), matching
-	// QupZilla's own documented launch convention — NOT the {target: url}
-	// object form used for the stock browser's "open" method. The redirect
-	// still lands on our own local 127.0.0.1:9080 listener regardless of
-	// which browser makes the request, so code capture is unaffected.
-	openOAuthBrowser: function (url) {
-		this._oauthCodeHandled = false;
-		this.$.appManagerSrvc.call(
-			{ id: BoxNet.QUPZILLA_APP_ID, params: [url] },
-			{ method: 'launch' }
-		);
-	},
 
 	openEmailSupport: function () {
 		this.$.appManagerSrvc.call({
@@ -378,22 +330,6 @@ enyo.kind({
 
 	windowRotatedHandler: function () {
 		BoxNet.applyOrientationClass();
-	},
-
-	// Fires when webOS relaunches/foregrounds an already-running app — including
-	// when the OAuth loopback redirect matches the handler registered in
-	// registerOAuthRedirectHandler(). enyo.windowParams holds whatever params
-	// the redirect was opened with; "open" calls elsewhere in this app pass the
-	// URL as { target: url }, so we expect the same shape here.
-	relaunchHandler: function (inSender, inEvent) {
-		var params = enyo.windowParams || (inEvent && inEvent.params) || {};
-		var url = params.target || '';
-		var m = url && url.match(/[?&]code=([^&]+)/);
-		if (m) {
-			console.log("relaunchHandler: caught OAuth code via redirect handler");
-			this._oauthHandleCode(decodeURIComponent(m[1]), null);
-			return true;
-		}
 	},
 
 	// ── REST API callbacks ────────────────────────────────────────

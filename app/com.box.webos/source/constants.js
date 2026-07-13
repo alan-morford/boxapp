@@ -38,18 +38,12 @@ BoxNet.FAQS_URL =				"http://support.box.net/";
 BoxNet.EMAIL_APP_ID =			"com.palm.app.email"; // "com.palm.app.enyo-email";
 BoxNet.BROWSER_APP_ID =			"com.palm.app.browser";
 BoxNet.VIDEO_APP_ID = 			"com.palm.app.videoplayer";
-// QupZilla (Qt5/QtWebEngine, Chromium ~56) — used for OAuth login/consent since
-// the stock browser's legacy WebKit can't render Box's post-login JS content.
-BoxNet.QUPZILLA_APP_ID =		"com.nizovn.qupzilla";
 
-// This app's own id (must match appinfo.json) — used to register ourselves as
-// a webOS redirect handler for the OAuth loopback callback, see splash.js.
+// This app's own id (must match appinfo.json).
+// Login/consent no longer happens on the device — it's brokered by
+// oauth.wosa.link — so there's no on-device browser launch or OAuth redirect
+// handler to register anymore (see login.js / splash.js).
 BoxNet.APP_ID =					"com.box.webos";
-// Matches BoxNet.Api.REDIRECT_URI (http://127.0.0.1:9080). Registered via
-// applicationManager's addRedirectHandler so the OS relaunches/foregrounds this
-// app directly when the OAuth redirect fires, instead of leaving the user
-// stranded in whatever browser handled the login.
-BoxNet.OAUTH_REDIRECT_URL_PATTERN = "^http://127\\.0\\.0\\.1:9080";
 
 // Palm service paths
 BoxNet.APP_MANAGER_SERVICE =	"palm://com.palm.applicationManager/";

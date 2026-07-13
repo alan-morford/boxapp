@@ -5,32 +5,69 @@ TouchPad. The original app spoke to Box's long-defunct v1.0 REST API with ticket
 brings it up to Box's current v2.0 API with OAuth 2.0, and fixes upload/download, which were
 both silently broken on this device.
 
-**Status: personal build, not packaged for general use yet.** Login currently depends on a
-relay server the developer runs on their own machine (see "OAuth login" below) — it works,
-but it isn't something another user can just install and use out of the box. A proper
-general-purpose OAuth method is planned for a future update.
+**Status: login is now brokered by a shared, reusable OAuth helper** —
+[oauth.wosa.link](https://oauth.wosa.link) (a separate project — the "webOS OAuth broker").
+No more per-developer relay server: the device shows a short code, the user finishes signing in
+on any modern phone/computer, and the device polls the broker for the resulting tokens. The
+client secret lives only on the broker, never in the app.
 
 ## What's in this repo
 
 - `app/com.box.webos/` — the Enyo 1.0 UI application
+- `app/com.box.webos/dashboard-window/` — an **app-local** copy of the Enyo dashboard window
+  (used for upload/download notifications). The framework's own dashboard window lives under a
+  different `file://` origin, which this old WebKit rejects with a flood of "Unsafe JavaScript
+  attempt to access frame" errors; loading it from the app's own directory makes it same-origin.
+  `BoxNet.Dashboard` (`source/Dashboard.js`) just points the framework `Dashboard` at it. (Same
+  approach ReadOnTouch uses.)
 - `app/com.box.webos.service/` — the companion webOS Node.js service (file I/O, curl-based
-  network operations, OAuth redirect handling)
-- `app/com.box.webos.package/` — package metadata, `postinst`/`prerm` install scripts
-- `build.sh` — builds the IPK, including injecting `postinst`/`prerm` (`palm-package` doesn't
-  do this on its own)
-- `index.html` — a static OAuth-callback fallback page (GitHub Pages), not currently used by
-  the active login flow
+  network operations)
+- `app/com.box.webos.package/` — package metadata. Also contains `postinst`/`prerm` scripts,
+  kept for reference only — **the build no longer injects them** (see "Building" below).
+- `build.sh` — builds the IPK with `palm-package` (app + service in one package); seeds `api.js`
+  from the example if missing
+- `index.html` — a static "authorized" landing page (GitHub Pages). The active login flow uses
+  the broker's own success page; this is just a friendly fallback.
+
+Notifications follow the webOS pattern: each upload/download event fires a short **banner**
+(the attention-grabbing pop) *and* updates a **dashboard** layer (the persistent entry in the
+notification bar) — a banner alone can't persist, and a dashboard alone doesn't pop.
 
 ## Building
 
 ```
 cp app/com.box.webos/source/api/api.js.example app/com.box.webos/source/api/api.js
-# edit api.js: fill in your own Box developer app credentials + redirect URI
+# edit api.js: set BROKER_BASE_URL (your oauth.wosa.link broker) and APP_NAME ("box").
+# No Box client id/secret goes here — those live on the broker.
 ./build.sh
 ```
 
-Install the resulting `.ipk` via **webOS Quick Install**, not `palm-install` — the latter
-skips the `postinst` script this app now depends on for service registration.
+You'll also need to configure the `box` app on the broker (its Box client id/secret + the
+`https://oauth.wosa.link/callback.php` redirect URI) — that lives in the separate OAuth broker
+project, not this repo.
+
+Install the resulting `.ipk` with **webOS Quick Install** or `palm-install` — either works.
+
+> **Note on the build:** an earlier `build.sh` unpacked the `.ipk` with `ar` and injected a
+> `postinst`/`prerm`, then repacked it. That was the cause of "app could not be installed":
+> WOSQI runs an injected `postinst` during install, and this device fails/hangs the install when
+> it does. `palm-package` bundles and registers the app + service on its own with no such step
+> (as webOSArchive/webos-bluebubbles-synergy demonstrates), so the injection is gone.
+
+### Service network access (upload/download)
+
+The `postinst` used to re-register the service under the unsandboxed
+`run-homebrew-js-service` runner, on the theory the default runner blocked outbound curl.
+**That turned out to be unnecessary** — confirmed on-device by the boot diagnostics:
+
+- the service's own Node `https`/`net` *is* blocked (`TestHttps` → `ECONNREFUSED`), but
+- a spawned `curl` (curl 7.88.1 / OpenSSL 1.1.1w) reaches Box fine under the **standard**
+  service runner (`TestCurl` → `http_code=401`, i.e. it connected and got a real HTTP reply),
+  and both upload and download work on the plain `palm-package` build.
+
+So the homebrew runner and its `postinst` are not needed, and the install-breaking `.ipk`
+surgery is gone. The `postinst`/`prerm` remain in `app/com.box.webos.package/` for reference
+only, in case a future device/OS version proves to need the unsandboxed runner.
 
 ## The three problems this revival had to solve
 
@@ -38,9 +75,24 @@ skips the `postinst` script this app now depends on for service registration.
 Box's post-login "Grant access" consent screen requires JS/CSS neither the device's built-in
 WebView nor a newer installed browser (QupZilla, Chromium ~56) can render — both go blank
 white at that exact step, confirmed by testing the identical URL in a real desktop browser
-(which renders it fine). Rather than fight an unwinnable rendering battle, login happens in
-*any* external browser instead, redirecting to a small relay server that the device polls for
-the resulting code. Not a general solution yet — see the status note above.
+(which renders it fine). On top of that, the device's 2009-era TLS stack can't even complete a
+handshake with Box's OAuth endpoints.
+
+The fix is to move *all* of OAuth off the device. Login is brokered by
+[oauth.wosa.link](https://oauth.wosa.link) using a code-based hand-off (the same pattern
+[instapaper-auth](https://github.com/webOSArchive/instapaper-auth) pioneered, generalized to
+any service):
+
+1. the app asks the broker for a short code and shows it, alongside `oauth.wosa.link/box`;
+2. the user opens that URL on any modern device, enters the code, and approves access on Box's
+   consent screen there (a browser that can actually render it);
+3. the broker exchanges the authorization code for tokens **server-side** and parks them
+   against the code;
+4. the app polls the broker and picks up the tokens — then refreshes them later via the broker
+   too, so the Box client secret never ships inside the IPK.
+
+This replaced the earlier developer-run relay server and the on-device
+`127.0.0.1:9080` redirect listener, both now removed. The broker is a separate project.
 
 ### Upload / download
 Both were silently broken:
@@ -51,15 +103,71 @@ Both were silently broken:
   connection at all, independent of that.
 - A spawned `curl` process, however, reaches Box fine — so upload/download now shell out to
   curl directly (`child_process.execFile`), which also sidesteps binary-data-through-XHR
-  encoding problems entirely, since libcurl handles file I/O natively in C.
-- Getting curl to work at all required re-registering the service to run via
-  `run-homebrew-js-service` (a different, unsandboxed service runner) instead of the default —
-  handled by `postinst`, hence the webOS Quick Install requirement above.
+  encoding problems entirely, since libcurl handles file I/O natively in C. This works under the
+  **standard** service runner (see "Service network access" above) — no `postinst` needed.
+- Downloads also depend on the destination folder existing: `curl -o` won't create parent
+  directories, and `CreateDirCommandAssistant` had an inverted existence check that meant a new
+  download folder was never actually created (curl then failed to open its output file). That's
+  fixed, and the download assistant now ensures the destination directory itself.
 
-### Debugging without a console
-This device has no accessible developer console in this workflow. `/media/internal/boxlog.txt`
-(written via the service's `AppendLog` command) became the standing debug log for the whole
-project — worth knowing about if you're picking this back up later.
+## Reading the logs
+
+There are **two** log streams. Knowing which is which saves a lot of guessing.
+
+### 1. Console log (`/var/log/messages`) — app + service
+
+Both the Enyo app and the Node service log here:
+- **App (UI):** the app-side code uses `this.log()` / `this.warn()` / `this.error()` (Enyo's
+  logging, i.e. `enyo.log`). Lines look like `LoginForm.gotAuthCode: getAuthCode reply: …`.
+- **Service:** the Node service's `console.log(...)` also lands here.
+
+This requires the device to be in **Developer Mode** and reachable over **novacom** (the same
+transport WOSQI uses). Then, from your computer:
+
+```sh
+# Follow just this app's lines, live (easiest):
+palm-log -f com.box.webos
+
+# Or open a device shell and tail the raw system log:
+novaterm                       # (or: novacom -t open tty://)
+tail -f /var/log/messages
+tail -f /var/log/messages | grep com.box.webos     # filter to this app
+```
+
+Controlling verbosity: drop a `framework_config.json` in `app/com.box.webos/` (same format
+readontouch uses, `{ "logLevel": 0 }`). Lower = quieter — `error`/`warn` survive lower levels,
+plain `log` is dropped first. With no file present, Enyo's default shows everything, so the
+`this.log()` diagnostics are visible during development.
+
+### 2. `/media/internal/boxlog.txt` — persistent file log
+
+A plain text file on the device's USB partition, written directly by the **service** (see
+`logLine()` in the `Curl*`/`*CommandAssistant.js` files) and, historically, by the app via the
+service's `AppendLog` command. Its advantages over the console log:
+- it **persists** across reboots and doesn't need a live novacom session to capture, and
+- it unifies app + service lines in one file.
+
+Read it any of these ways:
+
+```sh
+# Over a device shell:
+novaterm
+tail -n 100 /media/internal/boxlog.txt
+tail -f /media/internal/boxlog.txt        # live
+
+# Or pull it to your computer to read/attach:
+novacom get file:///media/internal/boxlog.txt > boxlog.txt
+```
+
+It's also reachable as a USB mass-storage file if you mount the TouchPad's drive.
+
+**Which to use:** for app-side flow (login, UI) prefer the console via `palm-log` — it's live and
+level-controlled. For the **service** (curl upload/download), `boxlog.txt` is the richer source,
+since the assistants write detailed lines there (e.g. `CurlDownload: FAILED … curlExit=35 …`).
+
+> **Diagnostics:** the boot-time `TestHttps`/`TestCurl` probes (in `splash.js` + the service) and
+> the verbose `login.js` `this.log()` lines are development aids, not required for the app to run.
+> They're safe to trim for a release build if you want quieter logs.
 
 ## Credits
 

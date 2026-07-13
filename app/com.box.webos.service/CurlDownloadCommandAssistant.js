@@ -1,5 +1,21 @@
 var child_process = require('child_process');
 
+// Common curl exit codes, so the log names the failure instead of just
+// "Command failed". See `man curl` EXIT CODES.
+var CURL_EXIT = {
+	3:  'malformed URL',
+	6:  "couldn't resolve host (DNS failure)",
+	7:  'failed to connect to host (no route / blocked by service sandbox)',
+	22: 'HTTP error >= 400 (only with -f)',
+	23: 'write error (destPath not writable?)',
+	28: 'operation timed out',
+	35: 'SSL connect error (TLS handshake failed — old TLS vs modern server, curl not using the system proxy?)',
+	47: 'too many redirects',
+	52: 'empty reply from server',
+	56: 'failure receiving network data',
+	60: 'SSL certificate problem'
+};
+
 var CurlDownloadCommandAssistant = function() {
 }
 
@@ -22,10 +38,8 @@ function logLine(msg) {
 //
 // Registered with subscribe:true (see services.json) because the real
 // result only becomes available inside child_process.execFile's callback,
-// well after run() returns — matching AwaitOAuthCodeAssistant.js, the one
-// other command in this service that pushes an async result and reliably
-// works. Non-subscribed commands appear to silently drop any future.result
-// assigned after run() has already returned.
+// well after run() returns. Non-subscribed commands appear to silently drop
+// any future.result assigned after run() has already returned.
 CurlDownloadCommandAssistant.prototype.run = function(future, subscription) {
 	var args = this.controller.args;
 
@@ -37,8 +51,22 @@ CurlDownloadCommandAssistant.prototype.run = function(future, subscription) {
 	var t0 = Date.now();
 	logLine('CurlDownload: starting, url=' + args.url + ' destPath=' + args.destPath);
 
+	// curl -o does NOT create parent directories, and the file's dir may not
+	// exist yet (e.g. a fresh download folder). Ensure it, or curl fails to open
+	// the output file with exit 23. Space-safe (no shell).
+	try {
+		var slash = args.destPath.lastIndexOf('/');
+		if (slash > 0) {
+			ensureDirSync(args.destPath.substring(0, slash));
+		}
+	} catch (e) {
+		logLine('CurlDownload: could not create dest dir: ' + String(e));
+		future.result = { returnValue: false, error: 'could not create destination directory: ' + String(e) };
+		return;
+	}
+
 	var curlArgs = [
-		'-k', '-s', '-L',
+		'-k', '-s', '-S', '-L',
 		'-H', 'Authorization: Bearer ' + args.authToken,
 		'-o', args.destPath,
 		'-w', '%{http_code}',
@@ -52,9 +80,21 @@ CurlDownloadCommandAssistant.prototype.run = function(future, subscription) {
 			var result;
 
 			if (err) {
-				logLine('CurlDownload: FAILED after ' + elapsed + 'ms: ' + String(err) +
-				        ' stderr=' + String(stderr));
-				result = { returnValue: false, error: String(err) };
+				var code = (err.code !== undefined && err.code !== null) ? err.code : '?';
+				var meaning = CURL_EXIT[code] || 'see `man curl` EXIT CODES';
+				logLine('CurlDownload: FAILED after ' + elapsed + 'ms:' +
+				        ' curlExit=' + code + ' (' + meaning + ')' +
+				        ' signal=' + (err.signal || '-') +
+				        ' stdout=' + String(stdout).trim() +
+				        ' stderr=' + String(stderr).trim() +
+				        ' msg=' + String(err.message || err));
+				result = {
+					returnValue: false,
+					error: String(err.message || err),
+					curlExit: code,
+					curlMeaning: meaning,
+					stderr: String(stderr).trim()
+				};
 			} else {
 				var httpCode = String(stdout).trim();
 				var fileSize = -1;
