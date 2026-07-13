@@ -11,6 +11,12 @@ No more per-developer relay server: the device shows a short code, the user fini
 on any modern phone/computer, and the device polls the broker for the resulting tokens. The
 client secret lives only on the broker, never in the app.
 
+## Download
+
+Prebuilt `.ipk` releases are published on the
+[Releases page](https://github.com/alan-morford/boxapp/releases) — grab the latest one and
+install it with webOS Quick Install or `palm-install`, no build step required.
+
 ## What's in this repo
 
 - `app/com.box.webos/` — the Enyo 1.0 UI application
