@@ -52,5 +52,9 @@
 
 	{
 		"source": "CurlUploadCommandAssistant.js"
+	},
+
+	{
+		"source": "CurlPutCommandAssistant.js"
 	}
 ]

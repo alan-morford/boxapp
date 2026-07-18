@@ -110,7 +110,15 @@ enyo.kind ({
 		this.totalSize = inResp ? inResp.fileSize : null;
 		this.amountReceived = inResp ? inResp.fileSize : null;
 		BoxNet.fireEvent (this, this.onUpdateProgress);
-		this.status = (inResp && inResp.returnValue) ? 'completed' : 'interrupted';
+		// NOT inResp.returnValue — confirmed via boxlog.txt that it's true
+		// on every subscription push that reaches the app at all, even for
+		// httpCode 202/400 (it appears to reflect "the Luna Bus call itself
+		// succeeded", not CurlDownloadCommandAssistant's own per-request
+		// returnValue, which its result object also happens to name
+		// "returnValue" — a field-name collision with whatever the
+		// enyo.PalmService subscription binding adds). httpCode is the only
+		// field in inResp that's actually trustworthy for real success/fail.
+		this.status = (inResp && inResp.httpCode === '200') ? 'completed' : 'interrupted';
 		BoxNet.fireEvent (this, this.onDownloadCompleted, this.status);
 	},
 

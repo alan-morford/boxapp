@@ -18,11 +18,9 @@ enyo.kind({
 		
 		{ name:"appMenu", kind:"AppMenu", automatic:false, scrim:true, components:[
 			{ key:'refresh', caption: "Refresh", onclick: "appMenu_oTap" },
-			{ key:'email_support', caption: "Email Support", onclick: "appMenu_oTap" },
 			//{ key:'review', caption: "Write a Review", onclick: "appMenu_oTap" },
 			{ key:'logout', caption: "Logout", onclick: "appMenu_oTap" },
-			{ key:'preferences', caption: "Preferences", onclick: "appMenu_oTap" },
-			{ key:'help', caption: "Help", onclick: "appMenu_oTap" }
+			{ key:'preferences', caption: "Preferences", onclick: "appMenu_oTap" }
 		]},
 		{
 			name:		"appManagerSrvc",
@@ -36,7 +34,6 @@ enyo.kind({
 	   //Adding Spinner
 	   { kind : "Spinner", name:"logout_Spinner", className: "s_Spinner", 						showing:false },
 	   	   
-	   { name: 'helpDlg', kind: BoxNet.Widgets.MainViewHelpDialog, onOptionTap:'helpDlg_onOptionTap' },
 	   { name: 'preferencesDlg', kind: BoxNet.Widgets.PreferencesDialog, 										 onOptionTap:'preferencesDlg_onOptionTap' },
 	   { name: 'msgBox', kind: BoxNet.Widgets.MsgBoxDialog,className:"msgBoxForAccountConfirmation", 			 width:"410px" },
 	   { name: 'dlgBox', kind: BoxNet.Widgets.MsgBoxDialog },	   	   
@@ -47,9 +44,8 @@ enyo.kind({
 	create: function () {
 		this.inherited (arguments);
 
-		this.$.folderListContainer.setEventTarget (this);		
-		this.$.header.setEventTarget (this);		
-		this.$.helpDlg.setEventTarget (this);
+		this.$.folderListContainer.setEventTarget (this);
+		this.$.header.setEventTarget (this);
 		this.$.preferencesDlg.setEventTarget (this);
 	},
 	
@@ -119,10 +115,6 @@ enyo.kind({
 			this.$.folderListContainer.refreshView ();
 			break;
 			
-		case 'email_support':
-			BoxNet.getApplication().openEmailSupport ();
-			break;
-			
 		case 'review':
 			BoxNet.getApplication().openReviewPage ();
 			break;
@@ -140,43 +132,9 @@ enyo.kind({
 		case 'preferences':
 			this.$.preferencesDlg.openAtCenter ();
 			break;
-			
-		case 'help':			
-			this.$.helpDlg.openAtCenter ();
-			break;
-		}
-	},	
-	
-	helpDlg_onOptionTap: function (inSender, inOptionIndex) {
-		switch (inOptionIndex) {
-		case 'tour':
-			// #TODO: tour integration....
-			break;
-			
-		case 'overview':
-			// this.$.overviewVideoDlg.openAtCenter ();
-			var path = enyo.fetchAppRootPath() + BoxNet.OVERVIEW_VIDEO_URL;
-			BoxNet.getApplication().openFileUsingApp (path, BoxNet.VIDEO_APP_ID);
-			break;
-				
-		case 'about':
-			BoxNet.getApplication().openAboutBox(); 
-			break;
-			
-		case 'faqs':
-			BoxNet.getApplication().openFaq(); 
-			break;
-			
-		case 'community_forum':
-			BoxNet.getApplication().openCommunityForum ();
-			break;
-			
-		case 'email_support':
-			BoxNet.getApplication().openEmailSupport ();
-			break;
 		}
 	},
-	
+
 	preferencesDlg_onOptionTap: function (inSender , inOptionIndex) {
 		switch (inOptionIndex) {
 		case 'logout':

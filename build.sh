@@ -47,7 +47,6 @@ IPK_FILE="${APP_ID}_${VERSION}_all.ipk"
 
 echo "Building version: $VERSION"
 
-rm -f com.box.webos_*.ipk
 palm-package app/com.box.webos.package app/com.box.webos app/com.box.webos.service
 
 if [ ! -f "$IPK_FILE" ]; then

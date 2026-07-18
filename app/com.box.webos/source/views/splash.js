@@ -268,16 +268,19 @@ enyo.kind({
 		});
 	},
 
-	emailShareLink: function (targetName, shareId, shareType) {
+	// `shareUrl` is the full Box shared-link URL (e.g. https://app.box.com/s/xxxx)
+	// as returned by BoxNet.Api.parsePublicShare — Box retired the box.net
+	// domain years ago, so this must not be treated as a bare id and glued
+	// onto a hardcoded legacy host.
+	emailShareLink: function (targetName, shareUrl, shareType) {
 		var summary = 'I would like to share "' + targetName + '" with you.';
 		var text    = 'Hi! I would like to share "' + targetName + '" with you. ' +
-		              'To access the ' + shareType + ', please visit: https://www.box.net/shared/' +
-		              shareId + '.';
+		              'To access the ' + shareType + ', please visit: ' + shareUrl + '.';
 		this.$.appManagerSrvc.call({
 			id: BoxNet.EMAIL_APP_ID,
 			params: {
 				summary: summary, text: text,
-				recipients: [{ type: "email", role: 1, value: "", contactDisplay: "Your name" }]
+				recipients: []
 			}
 		});
 	},
@@ -287,7 +290,7 @@ enyo.kind({
 			id: BoxNet.EMAIL_APP_ID,
 			params: {
 				summary: "Box", text: "I would like to share with you...",
-				recipients: [{ type: "email", role: 1, value: "", contactDisplay: "" }]
+				recipients: []
 			}
 		});
 	},

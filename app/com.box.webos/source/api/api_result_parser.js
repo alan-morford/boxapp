@@ -245,12 +245,21 @@ BoxNet.Api.parseGetFileInfo = function (ignored) {
 
 // ─── Sharing ─────────────────────────────────────────────────────
 
-BoxNet.Api.parsePublicShare = function (ignored) {
-    var json = BoxNet.Api._parseJson(BoxNet.Api._lastXhr);
+// Shared by both the XHR-based path (parsePublicShare) and the curl-based
+// path (parseCurlShareResponse — see CurlPutCommandAssistant, used because
+// Box rejects this device's direct XHR writes with a CORS origin error).
+// Box v2 error bodies look like {type:"error", status:403, code:"...",
+// message:"..."} — there is no top-level `error` field (that's a v1/OAuth
+// shape), so json.error alone never catches a real Box API error here. Fall
+// back to the HTTP status so a 4xx/5xx isn't misread as success.
+BoxNet.Api._parseShareJson = function (json, httpStatus) {
     var result = {};
+    var isError = !json || json.error || json.type === 'error' ||
+                  (httpStatus && (httpStatus < 200 || httpStatus >= 300));
 
-    if (!json || json.error) {
-        result.status = (json && json.error) ? json.error : 'e_share_failed';
+    if (isError) {
+        result.status  = (json && (json.error || json.code)) || 'e_share_failed';
+        result.message = (json && json.message) || '';
         return result;
     }
 
@@ -258,6 +267,23 @@ BoxNet.Api.parsePublicShare = function (ignored) {
     result.publicName = json.shared_link ? json.shared_link.url : '';
 
     return result;
+};
+
+BoxNet.Api.parsePublicShare = function (ignored) {
+    var xhr = BoxNet.Api._lastXhr;
+    return BoxNet.Api._parseShareJson(BoxNet.Api._parseJson(xhr), xhr && xhr.status);
+};
+
+// responseText/httpStatus come straight from the CurlPut service command's
+// result (see file_preview.js curlShareSuccess).
+BoxNet.Api.parseCurlShareResponse = function (responseText, httpStatus) {
+    var json = null;
+    try {
+        json = responseText ? JSON.parse(responseText) : null;
+    } catch (e) {
+        console.log('BoxNet: JSON parse error: ' + e);
+    }
+    return BoxNet.Api._parseShareJson(json, httpStatus);
 };
 
 // ─── Search ──────────────────────────────────────────────────────

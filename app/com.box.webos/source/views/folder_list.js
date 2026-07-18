@@ -211,7 +211,35 @@ enyo.kind({
 			onSuccess:	"mailOpenSuccess",
 			onFailure:	"mailOpenFailure"
 		},
-		
+		{
+			// Box rejects this device's direct XHR PUT with a CORS origin
+			// error (see CurlPutCommandAssistant) — route the shared-link
+			// write through the service's curl process instead.
+			name:		"curlShareSrvc",
+			kind:		enyo.PalmService,
+			service:	BoxNet.BOX_NET_SERVICE,
+			method:		"CurlPut",
+			subscribe:	true,
+			onSuccess:	"curlShareSuccess",
+			onFailure:	"curlShareFailure"
+		},
+
+		{ kind:"Popup", name:"shareLinkPopup", scrim:true, modal:true,
+			dismissWithClick:true,
+			layoutKind:'VFlexLayout',
+			width:'260px',
+			className: 'shareLinkPopup enyo-popup',
+			components:[
+				{ className:"title", content:"Share Link" },
+				{ name:'shareLinkControls', className:'controls', kind:'HFlexBox', pack:'center', components:[
+					{ name:'shareLinkEmailBtn', className:'shareLinkEmailBtn', kind:'Button',
+					  caption:"Email", onclick:'shareLinkEmail_Tapped' },
+					{ name:'shareLinkCloseBtn', className:'shareLinkCloseBtn', kind:'Button',
+					  caption:"Close", onclick:'shareLinkClose_Tapped' }
+				]}
+			]
+		},
+
 		// Popups...
 		{kind: "Menu", name: "addPopupMenu",scrim:true,  className : "popupMenu", components: [{
 				kind: "MenuItem",
@@ -534,7 +562,7 @@ enyo.kind({
 			this.$.shareButton.hide ();
 		}else{
 			this.$.shareButton.show ();
-		}	
+		}
 																									
 		BoxNet.Api.getCall ( apiURL, this, 'getAccountTree_CallBack' );
 		}
@@ -1023,30 +1051,77 @@ enyo.kind({
 	},
 	
 	doShare: function() {
-		// get the selected item info from the active folder pane
-		//Commented by Rakesh
-		//To handle share functionality other than "All Files"
-		/*
-		this.shareItemInfo = this.getSelectedItemInfo ();
-	
-		var apiURL = BoxNet.Api.publicShareUrl (
-			BoxNet.Globals.authToken, 
-			this.shareItemInfo.isFolder ? 'folder' : 'file', 
-			this.shareItemInfo.info.id,
-			 " ", 
-			 " ",
-			 " ");
-		*/
-		
-		//Added To handle share functionality other than "All Files"
-		//Comment below snippet if share functionality needs to be reverted
 		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
 		this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), title:"No 										Internet Connection" } );
-		}else{
-		// Box v2: set shared link via PUT
-		var apiURL = BoxNet.Api.publicShareUrl(BoxNet.Globals.authToken, 'folder', this.folderData.parentId);
-		BoxNet.Api.putCall(apiURL, { shared_link: { access: 'open' } }, this, 'share_CallBack');
+		}else if (this.folderData) {
+			// Box v2: set shared link via PUT. Routed through the service's curl
+			// process, not app-side XHR — Box rejects this device's direct XHR
+			// PUT with a 403 cors_origin_not_whitelisted error (see
+			// CurlPutCommandAssistant / file_preview.js's shareFile for the
+			// same fix on the file side).
+			// folderData.parentId/.parentName are this folder's PARENT (see
+			// parseGetAccountTreeResponse) — the folder actually being viewed,
+			// and the one to share, is folderData.id/.name.
+			var apiURL = BoxNet.Api.publicShareUrl(BoxNet.Globals.authToken, 'folder', this.folderData.id);
+			this._curlShareRequest = this.$.curlShareSrvc.call ({
+				url: apiURL,
+				body: enyo.json.stringify ({ shared_link: { access: 'open' } }),
+				authToken: BoxNet.Globals.authToken
+			});
 		}
+	},
+
+	curlShareSuccess: function (inSender, inResp) {
+		// First response is just the subscription ack — ignore, wait for the
+		// real result (identified by having responseText/error).
+		if (inResp && inResp.subscribed) return;
+
+		this._stopCurlShareRequest ();
+
+		var response = BoxNet.Api.parseCurlShareResponse (inResp && inResp.responseText, inResp && inResp.httpStatus);
+
+		if (response.status == 'share_ok' && response.publicName) {
+			this.shareUrl = response.publicName;
+			// Copy first, so the system "copied to clipboard" notification
+			// fires immediately, then open the popup — it no longer has any
+			// dynamic content to set on its children, just static
+			// Email/Close buttons, so there's no lazy-child-creation
+			// ordering concern here (cliff #7) left to work around.
+			BoxNet.Utils.copyToClipboard (this.shareUrl);
+			this.$.shareLinkPopup.openAtCenter ();
+		} else if (response.status == 'share_ok') {
+			this.$.msgBox.showMessage ( { message: 'Box did not return a shared link for this folder.', title: "Error" } );
+		} else {
+			var msg = response.message || BoxNet.localizedString(response.status) ||
+				('Could not share this folder (' + response.status + ').');
+			this.$.msgBox.showMessage ( { message: msg, title: "Error" } );
+		}
+
+		this.shareItemInfo = undefined;
+	},
+
+	curlShareFailure: function (inSender, inResp) {
+		this._stopCurlShareRequest ();
+		this.$.msgBox.showMessage ( { message: 'Could not reach Box to share this folder.', title: "Error" } );
+		this.shareItemInfo = undefined;
+	},
+
+	_stopCurlShareRequest: function () {
+		if (this._curlShareRequest) {
+			this._curlShareRequest.destroy ();
+			this._curlShareRequest = null;
+		}
+	},
+
+	// @share link popup handlers...
+
+	shareLinkEmail_Tapped: function () {
+		this.$.shareLinkPopup.close ();
+		BoxNet.getApplication().emailShareLink (this.folderData.name, this.shareUrl, 'folder');
+	},
+
+	shareLinkClose_Tapped: function () {
+		this.$.shareLinkPopup.close ();
 	},
 		
 	// create folder 
@@ -1216,30 +1291,6 @@ enyo.kind({
 		}
 	},
 
-	share_CallBack: function (xhr) {
-		var response = BoxNet.Api.parsePublicShare (xhr.responseXML);
-		console.log ( enyo.json.stringify(response) );
-		//alert ( enyo.json.stringify(response) );
-		
-		if (response.status == 'share_ok') {
-			var sharedId = response.publicName;
-			var shareType = 'folder';			
-			//Commented by Rakesh
-			//Todo:Uncomment if share functionality needs to be reverted
-			//BoxNet.getApplication().emailShareLink (this.shareItemInfo.info.name, sharedId);	
-			
-			//Added:
-			//Todo:Comment if share functionality needs to be reverted
-			BoxNet.getApplication().emailShareLink (this.folderData.parentName, sharedId,shareType);
-					
-		} else {
-			this.$.msgBox.showMessage ( { message: BoxNet.localizedString(response.status),title: "Error" } );
-		}
-		
-		// destroy the share item info as we are done with it.
-		this.shareItemInfo = undefined;
-	},
-		
 	//* Service callbacks
 	mailOpenSuccess: function (inSender, inResp) {
 		console.log ('mail open success');

@@ -148,8 +148,24 @@ enyo.kind ({
 		  	]
 		},
 		
+		{ kind:"Popup", name:"shareLinkPopup", scrim:true, modal:true,
+			dismissWithClick:true,
+			layoutKind:'VFlexLayout',
+			width:'260px',
+			className: 'shareLinkPopup enyo-popup',
+			components:[
+				{ className:"title", content:"Share Link" },
+				{ name:'shareLinkControls', className:'controls', kind:'HFlexBox', pack:'center', components:[
+					{ name:'shareLinkEmailBtn', className:'shareLinkEmailBtn', kind:'Button',
+					  caption:"Email", onclick:'shareLinkEmail_Tapped' },
+					{ name:'shareLinkCloseBtn', className:'shareLinkCloseBtn', kind:'Button',
+					  caption:"Close", onclick:'shareLinkClose_Tapped' }
+				]}
+			]
+		},
+
 		//Popup for files failed to upload
-		
+
 		{kind:"Popup", name:"fileUploadNewVersionPopupError", 
 			scrim:true,
 			modal:true,dismissWithClick:true,
@@ -195,7 +211,20 @@ enyo.kind ({
 		{
 			name:		"boxSrvc",
 			kind:		enyo.PalmService,
-			service:	BoxNet.BOX_NET_SERVICE			
+			service:	BoxNet.BOX_NET_SERVICE
+		},
+		{
+			// Box rejects this device's direct XHR PUT with a CORS origin
+			// error (see CurlPutCommandAssistant) — route the shared-link
+			// write through the service's curl process instead, same as
+			// upload/download already do for their own networking dead ends.
+			name:		"curlShareSrvc",
+			kind:		enyo.PalmService,
+			service:	BoxNet.BOX_NET_SERVICE,
+			method:		"CurlPut",
+			subscribe:	true,
+			onSuccess:	"curlShareSuccess",
+			onFailure:	"curlShareFailure"
 		}
 	],
 	
@@ -308,7 +337,21 @@ enyo.kind ({
 		    //alert("(inResp.exists)");
 		this.$.fileUpdatedSaveInfo.setContent ('Saved');
 		this.$.fileIconImageSave.show();
-		/*	
+
+		// File is already saved locally — if it's an image, show it inline
+		// right away instead of leaving the generic icon/thumbnail up.
+		// Without this, the full-size preview only ever appeared right
+		// after a fresh download (autoOpen in onDownloadComplete); navigating
+		// away and back recreated this view and lost it, since nothing else
+		// re-opened an already-downloaded file.
+		var filePathInfo = BoxNet.Utils.splitFilePath (this.fileInfo.name);
+		if ('fileExtension' in filePathInfo && BoxNet.Utils.isImageType (filePathInfo.fileExtension)) {
+			var localPath = inResp.contextInfo.path + '/' + inResp.contextInfo.fileName;
+			this._logThumb ('local file already exists — reopening full-res image. fileId=' +
+			                 this.fileInfo.id + ' path=' + localPath);
+			this.doOpenFile (localPath);
+		}
+		/*
 		this.$.filePreview_spinner.hide();
 		this.$.openBtn.show();
 		this.$.fileIconImage.show();
@@ -705,15 +748,24 @@ enyo.kind ({
 	//End
 	
 	
-	shareFile: function() {	
+	shareFile: function() {
 		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
 					this.$.dlgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 					title:"No Internet Connection" } );
 		}else{
 			if (this.fileInfo) {
-				var apiURL = BoxNet.Api.publicShareUrl (BoxNet.Globals.authToken, 'file', 
-													this.fileInfo.id, 
-													" ", " ", " " );
-				BoxNet.Api.getCall ( apiURL, this, 'share_CallBack' );
+				// Box v2: set shared link via PUT (a GET only reads existing file
+				// info — it never creates the link, so it returned an empty
+				// shared_link for any file that hadn't already been shared).
+				// Routed through the service's curl process, not app-side XHR —
+				// Box rejects this device's direct XHR PUT with a 403
+				// cors_origin_not_whitelisted error (see CurlPutCommandAssistant).
+				var apiURL = BoxNet.Api.publicShareUrl (BoxNet.Globals.authToken, 'file',
+													this.fileInfo.id );
+				this._curlShareRequest = this.$.curlShareSrvc.call ({
+					url: apiURL,
+					body: enyo.json.stringify ({ shared_link: { access: 'open' } }),
+					authToken: BoxNet.Globals.authToken
+				});
 			}
 		}
 	},
@@ -815,21 +867,142 @@ enyo.kind ({
 		//Code commented by Rakesh to handle 4423 issue
 		//this.$.fileUpdatedSizeInfo.setContent (Math.ceil (this.fileInfo.size / 1024) + ' KB');
  		
-		var filePathInfo = BoxNet.Utils.splitFilePath (this.fileInfo.name);		
+		var filePathInfo = BoxNet.Utils.splitFilePath (this.fileInfo.name);
 		if ('fileExtension' in filePathInfo) {
 			this.$.previewImage.show();
 			this.$.previewImage.setSrc (
 				BoxNet.Utils.getFileTypeLargeIconUrl (filePathInfo.fileExtension)
 				);
+			// Kick off a small thumbnail fetch from Box so images show a real
+			// preview instead of just the generic file-type icon, without
+			// requiring a full download first. existenceOfFile() (called
+			// above) will override this with the full-size local file via
+			// doOpenFile() if it turns out the file is already saved.
+			if (BoxNet.Utils.isImageType (filePathInfo.fileExtension)) {
+				this.loadImagePreviewThumbnail ();
+			}
 		} else {
 			this.$.previewImage.setSrc ('images/large-icons/generic.png');
 		}
-		
+
 		this.updateDownloadStatus ();
 		
 		//}
 	},
 	
+	// Diagnostic logging for the thumbnail-preview path, to /media/internal/boxlog.txt
+	// (same mechanism as download_manager.js/downloader.js — there's no on-device
+	// console). Prefixed distinctly from FileDownloader's own "startDownload (curl):"
+	// lines (which also fire for this same request) so the two are easy to tell apart
+	// when reading the log.
+	_logThumb: function (msg) {
+		this.$.boxSrvc.call ({ message: 'ThumbPreview: ' + msg }, { method: 'AppendLog' });
+	},
+
+	// Box's thumbnail endpoint is asynchronous: if a thumbnail for this file
+	// hasn't been generated/cached on Box's side before, the first request
+	// returns 202 with an empty body (generation kicked off, come back
+	// shortly) rather than the image. Confirmed via boxlog.txt on a
+	// never-thumbnailed file: generation took ~15-20s end to end (202s the
+	// whole time), while an already-generated thumbnail comes back 200 on
+	// the very first request. Retry with backoff covering that window
+	// instead of leaving the generic icon up and making the user manually
+	// navigate away and back to retrigger it (which is all a "retry" ever
+	// was from the user's side).
+	THUMB_MAX_ATTEMPTS: 6,
+	THUMB_RETRY_BASE_DELAY_MS: 1500,
+
+	// Fetches a small Box-generated thumbnail for the current image file and
+	// shows it in the preview pane, without downloading the full file. A
+	// no-op if there's no connection, or if we've already kicked off this
+	// fetch for this fileInfo (updateView can run more than once for the
+	// same file, e.g. after an upload-new-version completes). `attempt` is
+	// for internal retries only — omit it when calling this directly.
+	loadImagePreviewThumbnail: function (attempt) {
+		if (!this.fileInfo) return;
+		attempt = attempt || 1;
+
+		if (attempt === 1) {
+			if (this._thumbPreviewForId == this.fileInfo.id) {
+				this._logThumb ('skip — already fetched for fileId=' + this.fileInfo.id);
+				return;
+			}
+
+			if (BoxNet.getApplication().isConnectionAvailable == null ||
+			    BoxNet.getApplication().isConnectionAvailable == false) {
+				this._logThumb ('skip — no connection. fileId=' + this.fileInfo.id +
+				                 ' fileName=' + this.fileInfo.name);
+				return;
+			}
+
+			this._thumbPreviewForId = this.fileInfo.id;
+		}
+
+		var url = BoxNet.Api.thumbnailUrl (BoxNet.Globals.authToken, this.fileInfo.id);
+		var destPath = BoxNet.THUMBNAIL_CACHE_PATH + this.fileInfo.id + '.png';
+		this._logThumb ('requesting (attempt ' + attempt + '). fileId=' + this.fileInfo.id +
+		                 ' fileName=' + this.fileInfo.name + ' url=' + url + ' destPath=' + destPath);
+
+		var thumbDownloader = new BoxNet.Utils.FileDownloader ();
+		thumbDownloader._previewFileId = this.fileInfo.id;
+		thumbDownloader._previewAttempt = attempt;
+		thumbDownloader.setSourceURI (url);
+		thumbDownloader.setDestDir (BoxNet.THUMBNAIL_CACHE_PATH);
+		thumbDownloader.setDestFileName (this.fileInfo.id + '.png');
+		thumbDownloader.setEventTarget (this);
+		thumbDownloader.onDownloadCompleted = 'thumbnailDownloadCompleted';
+		thumbDownloader.startDownload ();
+	},
+
+	// Reads httpCode/fileSize straight off the CurlDownload result instead
+	// of FileDownloader.getStatus()/lastResult.returnValue — confirmed via
+	// boxlog.txt that returnValue is true on every subscription push that
+	// reaches the app, even for httpCode 202 or 400, so it can't be used to
+	// tell success from failure here (see the note in downloader.js).
+	thumbnailDownloadCompleted: function (inSender) {
+		if (!this.fileInfo || inSender._previewFileId != this.fileInfo.id) {
+			this._logThumb ('result ignored — stale/for a different file. resultFileId=' +
+			                 (inSender ? inSender._previewFileId : '?') +
+			                 ' currentFileId=' + (this.fileInfo ? this.fileInfo.id : '?'));
+			return;
+		}
+
+		var r = inSender.lastResult || {};
+		var attempt = inSender._previewAttempt || 1;
+
+		if (r.httpCode === '200' && r.fileSize > 0) {
+			this._logThumb ('success — showing thumbnail. fileId=' + this.fileInfo.id +
+			                 ' bytes=' + r.fileSize + ' attempt=' + attempt);
+			this.$.previewImage.setSrc (
+				'file://' + BoxNet.THUMBNAIL_CACHE_PATH + this.fileInfo.id + '.png'
+				);
+			return;
+		}
+
+		if (r.httpCode === '202' && attempt < this.THUMB_MAX_ATTEMPTS) {
+			// Linear backoff (1.5s, 3s, 4.5s, ...) — sums to ~22s across all
+			// 6 attempts, roughly matching the worst-case generation time
+			// seen in boxlog.txt for a file with no thumbnail yet.
+			var delay = attempt * this.THUMB_RETRY_BASE_DELAY_MS;
+			this._logThumb ('not ready yet (Box still generating it), retrying in ' + delay +
+			                 'ms. fileId=' + this.fileInfo.id + ' attempt=' + attempt);
+			var self = this;
+			var fileIdAtSchedule = this.fileInfo.id;
+			setTimeout (function () {
+				// Bail if the user has since navigated to a different file —
+				// this component may even be gone by then.
+				if (self.fileInfo && self.fileInfo.id == fileIdAtSchedule) {
+					self.loadImagePreviewThumbnail (attempt + 1);
+				}
+			}, delay);
+			return;
+		}
+
+		var reason = inSender.getResultReason ? inSender.getResultReason () : ('httpCode=' + r.httpCode);
+		this._logThumb ('giving up — no thumbnail shown. fileId=' + this.fileInfo.id +
+		                 ' attempt=' + attempt + ' reason=' + reason);
+	},
+
 	// update the download status for the current file
 	updateDownloadStatus: function () {
 		if (!this.fileInfo)
@@ -985,20 +1158,65 @@ enyo.kind ({
 		this.updateView ();
 	},
 
-	share_CallBack: function (xhr) {
-		var response = BoxNet.Api.parsePublicShare (xhr.responseXML);
-		console.log ( enyo.json.stringify(response) );
-		
-		if (response.status == 'share_ok') {
-			var sharedId = response.publicName;
-			var shareType = 'file';
-			BoxNet.getApplication().emailShareLink (this.fileInfo.name, sharedId, shareType);
+	curlShareSuccess: function (inSender, inResp) {
+		// First response is just the subscription ack — ignore, wait for the
+		// real result (identified by having responseText/error).
+		if (inResp && inResp.subscribed) return;
+
+		this._stopCurlShareRequest ();
+
+		var response = BoxNet.Api.parseCurlShareResponse (inResp && inResp.responseText, inResp && inResp.httpStatus);
+
+		if (response.status == 'share_ok' && response.publicName) {
+			// response.publicName is the full shared-link URL (json.shared_link.url)
+			this.shareUrl = response.publicName;
+			// Copy first, so the system "copied to clipboard" notification
+			// fires immediately when the user taps the share button, then
+			// open the popup — it no longer has any dynamic content to set
+			// on its children, just static Email/Close buttons, so there's
+			// no lazy-child-creation ordering concern here (cliff #7) left
+			// to work around.
+			BoxNet.Utils.copyToClipboard (this.shareUrl);
+			this.$.shareLinkPopup.openAtCenter ();
+		} else if (response.status == 'share_ok') {
+			// Box accepted the request but didn't hand back a url (e.g. shared
+			// links disabled for this account/folder policy).
+			this.$.dlgBox.showMessage ( { message: 'Box did not return a shared link for this file.', title: "Error" } );
 		} else {
-			this.$.dlgBox.showMessage ( { message: BoxNet.localizedString(response.status), title: "Error" } );
+			// response.message (Box's own error message) is more useful than
+			// response.status (a raw Box error code, e.g. "forbidden") when
+			// that code has no entry in the localized strings table.
+			var msg = response.message || BoxNet.localizedString(response.status) ||
+				('Could not share this file (' + response.status + ').');
+			this.$.dlgBox.showMessage ( { message: msg, title: "Error" } );
 		}
-		
+
 		// destroy the share item info as we are done with it.
 		this.shareItemInfo = undefined;
+	},
+
+	curlShareFailure: function (inSender, inResp) {
+		this._stopCurlShareRequest ();
+		this.$.dlgBox.showMessage ( { message: 'Could not reach Box to share this file.', title: "Error" } );
+		this.shareItemInfo = undefined;
+	},
+
+	_stopCurlShareRequest: function () {
+		if (this._curlShareRequest) {
+			this._curlShareRequest.destroy ();
+			this._curlShareRequest = null;
+		}
+	},
+
+	// @share link popup handlers...
+
+	shareLinkEmail_Tapped: function () {
+		this.$.shareLinkPopup.close ();
+		BoxNet.getApplication().emailShareLink (this.fileInfo.name, this.shareUrl, 'file');
+	},
+
+	shareLinkClose_Tapped: function () {
+		this.$.shareLinkPopup.close ();
 	},
 
 	//* Service callbacks...

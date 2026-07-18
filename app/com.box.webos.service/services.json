@@ -72,6 +72,13 @@
 			 "assistant": "CurlUploadCommandAssistant",
 			 "subscribe": true,
 			 "public": true
+			 },
+
+			 {
+			 "name": "CurlPut",
+			 "assistant": "CurlPutCommandAssistant",
+			 "subscribe": true,
+			 "public": true
 			 }
 		]
 	}]

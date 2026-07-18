@@ -15,7 +15,7 @@ enyo.kind({
 		{ name:"breadCrumScroller", kind: "Scroller", className:'headerBreadCrumScroller', flex:1, 
 		  layoutKind:"HFlexLayout", vertical: false, autoVertical:false, accelerated:true, 
 		  components:[
-			{ name: "breadCrum", className: "headerBreadCrum", layoutKind: "HFlexLayout" }
+			{ name: "breadCrum", className: "headerBreadCrum", layoutKind: "HFlexLayout", align: "center" }
 		]},
 		
 		{ name: "searchInput", kind: 'BoxSearchInput', className: "headerSearchInput", 

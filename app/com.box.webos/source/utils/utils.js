@@ -319,10 +319,15 @@ BoxNet.Utils._mimeTypes = {
 	
 //* Returns the mime-type based on file extension.
 BoxNet.Utils.getMimeType = function (fileExtension) {
-	if (fileExtension in BoxNet.Utils._mimeTypes) {
-		return BoxNet.Utils._mimeTypes[fileExtension];
+	// _mimeTypes keys are all lowercase (see getFileType*IconUrl below, which
+	// already lowercases before its own lookup) — an uppercase extension
+	// like "JPG" fell through to application/octet-stream here, which made
+	// isImageType() wrongly say false for any .JPG/.PNG/etc. file.
+	var ext = fileExtension ? fileExtension.toLowerCase () : fileExtension;
+	if (ext in BoxNet.Utils._mimeTypes) {
+		return BoxNet.Utils._mimeTypes[ext];
 	}
-	
+
 	return 'application/octet-stream';
 }
 
@@ -341,4 +346,73 @@ BoxNet.Utils.getAppIdForFileExt = function (fileExtension) {
 BoxNet.Utils.isImageType = function (fileExtension) {
 	var mimeType = BoxNet.Utils.getMimeType (fileExtension);
 	return (mimeType.indexOf ('image/') == 0);
+}
+
+// Copies `text` to the system clipboard via enyo.dom.setClipboard — the
+// real built-in webOS clipboard write (source/dom/dom.js in the SDK). It
+// already wraps the focus/select it needs in enyo.keyboard.suspend()/
+// resume() (plus a blur()) specifically so the on-screen keyboard doesn't
+// pop up just from copying — do NOT reimplement this by hand without that
+// wrapping, or the OSK will flash on every copy (confirmed on-device).
+// `inputControl`/hidden-textarea fallback only runs if enyo.dom itself
+// isn't present at all, which shouldn't happen in this framework.
+BoxNet.Utils.copyToClipboard = function (text, inputControl) {
+	var copied = false;
+
+	if (window.enyo && enyo.dom && typeof enyo.dom.setClipboard == 'function') {
+		try {
+			enyo.dom.setClipboard (text);
+			copied = true;
+		} catch (e) {
+			copied = false;
+		}
+	}
+
+	if (!copied) {
+		var suspended = false;
+		try {
+			if (window.enyo && enyo.keyboard && typeof enyo.keyboard.suspend == 'function') {
+				enyo.keyboard.suspend ();
+				suspended = true;
+			}
+			var node = inputControl && inputControl.hasNode && inputControl.hasNode ();
+			var tempNode = null;
+			if (!node) {
+				tempNode = document.createElement ('textarea');
+				tempNode.style.position = 'fixed';
+				tempNode.style.top = '-1000px';
+				tempNode.style.left = '-1000px';
+				document.body.appendChild (tempNode);
+				node = tempNode;
+			}
+			node.value = text;
+			node.select ();
+			try {
+				if (document.execCommand) {
+					copied = document.execCommand ('copy');
+				}
+			} catch (e) {
+				copied = false;
+			}
+			node.blur ();
+			if (tempNode) {
+				document.body.removeChild (tempNode);
+			}
+		} finally {
+			if (suspended) {
+				try { enyo.keyboard.resume (); } catch (e) {}
+			}
+		}
+	}
+
+	// This is the real webOS "Copied to Clipboard" system notification
+	// (the banner in the top status bar) — window.PalmSystem only exposes
+	// it as a fire-and-forget hook with no custom-text parameter, so the
+	// banner's wording is whatever webOS itself uses, not something this
+	// app controls.
+	if (copied && window.PalmSystem && window.PalmSystem.copiedToClipboard) {
+		try { window.PalmSystem.copiedToClipboard (); } catch (e) {}
+	}
+
+	return copied;
 }

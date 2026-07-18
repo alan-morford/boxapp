@@ -263,7 +263,7 @@ width:342px !important
 }
 
 .boxnet   .headerBreadCrum > div:first-child{
-padding: 18px 20px 0px 30px;
+padding: 0px 20px 0px 30px;
 color:#c4ddee;
 font-size:18px;
 background:url(../images/breadcrumb_arrow_bg.png) no-repeat right;
@@ -272,7 +272,7 @@ margin-left:0px;
 }
 
 .boxnet   .headerBreadCrum > div{
-padding: 18px 35px 0px 40px;
+padding: 0px 35px 0px 40px;
 color:#c4ddee;
 font-size:18px;
 background:url(../images/breadcrumb_arrow_bg.png) no-repeat;
@@ -620,53 +620,7 @@ margin:0px !important;
 }
 
 
-.mainview-help-dialog .option:nth-child(1) .icon{
-background:url(../images/ic_tour.png) no-repeat ;
-width:28px;
-height:28px;
-margin:-1px 5px 0 0 ;
-}
-
-.mainview-help-dialog .option:nth-child(2) .icon{
-background:url(../images/ic_overview_video.png) no-repeat ;
-width:28px;
-height:28px;
-margin:-1px 5px 0 0 ;
-}
-
-
-.mainview-help-dialog  .option:nth-child(3) .icon{
-background:url(../images/ic_about.png) no-repeat ;
-width:28px;
-height:28px;
-margin:-1px 5px 0 0 ;
-}
-
-.mainview-help-dialog  .option:nth-child(4) .icon{
-background:url(../images/ic_freq.png) no-repeat ;
-width:20px;
-height:19px;
-margin: 3px 9px 0px 4px;
-}
-
-.mainview-help-dialog .option:nth-child(5) .icon{
-background:url(../images/ic_forum.png) no-repeat ;
-width:28px;
-height:28px;;
-margin:-1px 5px 0 0 ;
-}
-.mainview-help-dialog .option:nth-child(6) .icon{
-background:url(../images/ic_email.png) no-repeat ;
-width:28px;
-height:28px;
-margin:-1px 5px 0 0 ;
-}
-
  .option-text{padding-top:5px;}
-
-.mainview-help-dialog .enyo-button{width:90%;
-display:block;
-margin:0px !important;}
 
 .preferences-dialog .email-id{font-size:12px;color:#969696;margin:1px 3px 0 3px;}
 .preferences-dialog .option:nth-child(1) .icon{
@@ -909,6 +863,27 @@ width: 90%;font-size:16px !important;margin:-3px 0 0 10px}
  
  
  .newFolderName input{background:white;height:25px;border-radius:5px;margin-top:15px;font-size:14px;padding-left:5px;}
+
+ /* box-sizing:border-box so the button's own padding/border can't push its
+    rendered width past the fixed value below — Popup clips overflowing
+    content (preventContentOverflow), which was silently truncating the
+    rightmost (Close) button. */
+ .shareLinkPopup .enyo-button{
+	-webkit-box-sizing:border-box; box-sizing:border-box;
+	width:100px !important; min-width:0 !important;
+	margin:0 4px !important; padding:0 2px !important;
+	font-size:12px !important;
+ }
+ .shareLinkPopup .shareLinkControls{width:100%;}
+ .shareLinkPopup .shareLinkEmailBtn{background:#1c79b7 url(../images/button-bg.png) 0 -4px !important;}
+ /* .title/.controls are shared classes (border-bottom / border-top rules
+    elsewhere in this file) meant to separate a title/footer from a body of
+    content in between. This popup no longer has any body content, just a
+    title and two buttons, so those rules just left two stray horizontal
+    lines with nothing between them — suppress both, scoped to this popup
+    only so no other dialog using .title/.controls is affected. */
+ .shareLinkPopup .title{border-bottom:none !important;margin-bottom:10px !important;}
+ .shareLinkPopup .controls{border-top:none !important;margin:0 !important;padding-top:0 !important;}
  
  .filePreviewFileInfoVerticalPane{text-align:center;margin-bottom:50px}
  

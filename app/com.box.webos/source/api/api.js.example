@@ -198,6 +198,14 @@ BoxNet.Api.downloadUrl = function (authToken, fileId) {
     return BoxNet.Api.API_BASE + '/files/' + fileId + '/content';
 };
 
+// Box's thumbnail endpoint only accepts dimensions within its documented
+// bounds for .png (32-256) — a larger request 400s instead of clamping, so
+// don't just bump these without checking Box's docs.
+BoxNet.Api.thumbnailUrl = function (authToken, fileId) {
+    return BoxNet.Api.API_BASE + '/files/' + fileId +
+           '/thumbnail.png?min_height=256&min_width=256&max_height=256&max_width=256';
+};
+
 BoxNet.Api.uploadUrl = function (authToken, folderId) {
     return BoxNet.Api.UPLOAD_BASE + '/files/content';
 };
@@ -212,7 +220,10 @@ BoxNet.Api.uploadUrlWithOverwrite = function (authToken, fileId, fileName) {
 
 BoxNet.Api.publicShareUrl = function (authToken, targetType, targetId) {
     var type = (targetType === 'folder') ? 'folders' : 'files';
-    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+    // Box only returns shared_link (and its url) in the PUT response when
+    // explicitly requested via `fields` — without it the field comes back
+    // absent/null even though the link was created successfully.
+    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId + '?fields=shared_link';
 };
 
 BoxNet.Api.publicUnshareUrl = function (authToken, targetType, targetId) {

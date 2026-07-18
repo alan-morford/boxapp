@@ -29,11 +29,9 @@ enyo.kind({
 		
 		{ name:"s_appMenu", kind:"AppMenu", automatic:false, scrim:true, components:[
 			{ key:'s_refresh', caption: "Refresh", onclick: "s_appMenu_oTap" },
-			{ key:'s_email_support', caption: "Email Support", onclick: "s_appMenu_oTap" },
 			//{ key:'s_review', caption: "Write a Review", onclick: "s_appMenu_oTap" },
 			{ key:'s_logout', caption: "Logout", onclick: "s_appMenu_oTap" },
-			{ key:'s_preferences', caption: "Preferences", onclick: "s_appMenu_oTap" },
-			{ key:'s_help', caption: "Help", onclick: "s_appMenu_oTap" }
+			{ key:'s_preferences', caption: "Preferences", onclick: "s_appMenu_oTap" }
 		]},
 		
 		//Adding Spinners
@@ -52,13 +50,6 @@ enyo.kind({
 		  showing:false 
 		},
 		
-		
-		//Dialog for app menu
-		
-		{ name: 's_helpDlg', 
-		  kind: BoxNet.Widgets.MainViewHelpDialog, 					
-		  onOptionTap:'helpDlg_onOptionTap' 
-		},
 		
 		{ name: 's_preferencesDlg',
 		  kind: BoxNet.Widgets.PreferencesDialog, 										 
@@ -84,7 +75,6 @@ enyo.kind({
 	// Creation
 	create: function () {
 		this.inherited (arguments);
-		this.$.s_helpDlg.setEventTarget (this);
 		this.$.s_preferencesDlg.setEventTarget (this);
 		this.$.header.setEventTarget (this);
 	},
@@ -279,10 +269,6 @@ enyo.kind({
 			this.refreshView ();
 			break;
 			
-		case 's_email_support':
-			BoxNet.getApplication().openEmailSupport ();
-			break;
-			
 		case 's_review':
 			BoxNet.getApplication().openReviewPage ();
 			break;
@@ -300,43 +286,9 @@ enyo.kind({
 		case 's_preferences':
 			this.$.s_preferencesDlg.openAtCenter ();
 			break;
-			
-		case 's_help':			
-			this.$.s_helpDlg.openAtCenter ();
-			break;
-		}
-	},	
-	
-	helpDlg_onOptionTap: function (inSender, inOptionIndex) {
-		switch (inOptionIndex) {
-		case 'tour':
-			// #TODO: tour integration....
-			break;
-			
-		case 'overview':
-			//this.$.s_overviewVideoDlg.openAtCenter ();
-			var path = enyo.fetchAppRootPath() + BoxNet.OVERVIEW_VIDEO_URL;
-			BoxNet.getApplication().openFileUsingApp (path, BoxNet.VIDEO_APP_ID);
-			break;
-				
-		case 'about':
-			BoxNet.getApplication().openAboutBox(); 
-			break;
-			
-		case 'faqs':
-			BoxNet.getApplication().openFaq(); 
-			break;
-			
-		case 'community_forum':
-			BoxNet.getApplication().openCommunityForum ();
-			break;
-			
-		case 'email_support':
-			BoxNet.getApplication().openEmailSupport ();
-			break;
 		}
 	},
-	
+
 	s_preferencesDlg_onOptionTap: function (inSender , inOptionIndex) {
 		switch (inOptionIndex) {
 		case 'logout':{

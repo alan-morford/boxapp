@@ -28,7 +28,6 @@ enyo.depends (
 	"source/dialogs/message_dlg.js",
 	"source/dialogs/save_as_file_dlg.js",
 	"source/dialogs/home_page_help_dlg.js",
-	"source/dialogs/main_view_help_dlg.js",
 	"source/dialogs/overview_video_dlg.js",
 	"source/dialogs/preferences_dlg.js",
 	

@@ -3,6 +3,9 @@
  */
 
 BoxNet.DOWNLOAD_PATH =			"/media/internal/downloads/boxnet/";
+// Scratch cache for auto-fetched preview thumbnails (separate from
+// DOWNLOAD_PATH, which mirrors the user's real saved/downloaded files).
+BoxNet.THUMBNAIL_CACHE_PATH =	"/media/internal/downloads/boxnet/.thumbnails/";
 BoxNet.SUPPORT_EMAIL_ID =		"webos-support@box.net";
 BoxNet.APP_REVIEW_URL =			"http://itunes.apple.com/us/app/box-net/id290853822?mt=8";
 BoxNet.COMMUNITY_FORUM_URL =	"http://www.box.net/community";
@@ -29,7 +32,7 @@ BoxNet.TOUR_URL =				"http://sites.box.net/mobile/webos/tablet/tour/";
 BoxNet.OVERVIEW_VIDEO_URL =			"videos/box_webos_1024x768.c.mp4";
 //BoxNet.OVERVIEW_VIDEO_URL =		"videos/box_webos_1024x768.mov";
 
-BoxNet.COPYRIGHT_TEXT =			"Version 1.0 &copy; 2011 Box.net. All Rights reserved.";
+BoxNet.COPYRIGHT_TEXT =			"Version 1.1.1 &copy; 2026 Box.com. All Rights reserved.";
 BoxNet.FAQS_URL =				"http://support.box.net/";
 
 // App Ids of external apps...
