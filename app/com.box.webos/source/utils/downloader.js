@@ -37,6 +37,7 @@ enyo.kind ({
 		sourceURI: null,
 		destDir: null,
 		destFileName: null,
+		expectedSize: null,
 		ticket: null,
 		status: null,
 		totalSize: null,
@@ -81,8 +82,11 @@ enyo.kind ({
 		}
 
 		this.ticket = null;
-		this.totalSize = null;
-		this.amountReceived = null;
+		// Seed totalSize from the caller-supplied expected size (Box already
+		// gives us this in the file listing) so the progress bar has a
+		// denominator from the start instead of only appearing at the end.
+		this.totalSize = this.expectedSize || null;
+		this.amountReceived = 0;
 
 		this._log('startDownload (curl): sourceURI=' + this.sourceURI +
 		          ' destDir=' + this.destDir + ' destFileName=' + this.destFileName +
@@ -102,13 +106,26 @@ enyo.kind ({
 		this._log('startDownload: CurlDownload response: ' + enyo.json.stringify(inResp));
 
 		// First response is just the subscription ack — ignore, wait for
-		// the real result (identified by having httpCode/fileSize).
+		// further pushes (progress, then the real result).
 		if (inResp && inResp.subscribed) return;
+
+		// Periodic progress push while curl is still running — not
+		// terminal. Leave totalSize (the caller's expected size) alone;
+		// just update how many bytes have landed on disk so far.
+		if (inResp && inResp.progress) {
+			this.amountReceived = inResp.fileSize;
+			BoxNet.fireEvent (this, this.onUpdateProgress);
+			return;
+		}
 
 		this._stopCurlRequest();
 		this.lastResult = inResp || {};
-		this.totalSize = inResp ? inResp.fileSize : null;
 		this.amountReceived = inResp ? inResp.fileSize : null;
+		// Only fall back to the actual on-disk size for totalSize if the
+		// caller never gave us an expected size up front (e.g. thumbnails).
+		if (this.totalSize == null) {
+			this.totalSize = inResp ? inResp.fileSize : null;
+		}
 		BoxNet.fireEvent (this, this.onUpdateProgress);
 		// NOT inResp.returnValue — confirmed via boxlog.txt that it's true
 		// on every subscription push that reaches the app at all, even for

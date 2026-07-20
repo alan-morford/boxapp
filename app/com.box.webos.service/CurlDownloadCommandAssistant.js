@@ -70,12 +70,39 @@ CurlDownloadCommandAssistant.prototype.run = function(future, subscription) {
 		'-H', 'Authorization: Bearer ' + args.authToken,
 		'-o', args.destPath,
 		'-w', '%{http_code}',
-		'--max-time', '120',
+		// A flat --max-time killed large-but-healthy transfers (confirmed in
+		// boxlog.txt: a 438MB file was still actively receiving data,
+		// hundreds of MB in, when --max-time 120 cut it off both times it
+		// was tried). Abort on a real stall instead — under ~512 B/s
+		// sustained for 30s — so slow-but-progressing downloads can finish.
+		'--speed-time', '30',
+		'--speed-limit', '512',
 		args.url
 	];
 
-	child_process.execFile('/usr/bin/curl', curlArgs, { timeout: 130000, maxBuffer: 1024 * 1024 },
+	// Poll the partial output file's on-disk size while curl runs and push
+	// it up the subscription so the app can show real download progress
+	// (curl writes straight to destPath via -o, so its size grows as bytes
+	// land). Tagged with progress:true so FileDownloader.curlDownloadSuccess
+	// (downloader.js) doesn't mistake it for the final result.
+	var progressTimer = setInterval(function () {
+		var size;
+		try {
+			size = fs.statSync(args.destPath).size;
+		} catch (e) {
+			return;
+		}
+		try {
+			var f = subscription.get();
+			f.result = { returnValue: true, progress: true, fileSize: size };
+		} catch (e) {}
+	}, 1000);
+
+	// Generous backstop in case --speed-time doesn't fire for some reason —
+	// it's expected to catch real stalls well before this.
+	child_process.execFile('/usr/bin/curl', curlArgs, { timeout: 30 * 60 * 1000, maxBuffer: 1024 * 1024 },
 		function (err, stdout, stderr) {
+			clearInterval(progressTimer);
 			var elapsed = Date.now() - t0;
 			var result;
 

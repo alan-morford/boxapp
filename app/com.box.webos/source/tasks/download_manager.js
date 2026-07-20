@@ -65,25 +65,26 @@ enyo.kind ({
 		console.log ('Download item not found for fileId: ' + fileId);
 	},
 	
-	addDownloadToFolder: function (fileId, fileName, folderId, parentFolderName) {
+	addDownloadToFolder: function (fileId, fileName, folderId, parentFolderName, fileSize) {
 		var folderMap = BoxNet.Models.getFolderMap ();
-		
+
 		if ( folderMap.folderExists (folderId) ) {
-			this.addDownload ( fileId, fileName, folderMap.getFolderName(folderId) );
+			this.addDownload ( fileId, fileName, folderMap.getFolderName(folderId), fileSize );
 		} else {
 			var dt = new Date ();
 			var folderName = parentFolderName + '_' + dt.getTime ();
-			
+
 			// create the directory first... and download...
 			console.log ('invoking CreateDir ');
 			this.$.boxSrvc.call (
 				{
 					path: BoxNet.DOWNLOAD_PATH + folderName,
 					contextInfo: {
-						'fileId': fileId, 
+						'fileId': fileId,
 						'fileName':	fileName,
 						'folderId':	folderId,
-						'folderName': folderName
+						'folderName': folderName,
+						'fileSize': fileSize
 					}
 				},
 				{
@@ -96,7 +97,7 @@ enyo.kind ({
 	},
 	
 	// adds a new download...
-	addDownload: function (fileId, fileName, folderName) {
+	addDownload: function (fileId, fileName, folderName, fileSize) {
 		console.log ('Downloading: ' + fileId + ', ' + fileName + ', ' + folderName);
 		this.$.boxSrvc.call (
 			{ message: 'addDownload called: fileId=' + fileId + ' fileName=' + fileName +
@@ -122,7 +123,8 @@ enyo.kind ({
 		downloader.setSourceURI (BoxNet.Api.downloadUrl (BoxNet.Globals.authToken, fileId));
 		downloader.setDestDir (BoxNet.DOWNLOAD_PATH + folderName + '/');
 		downloader.setDestFileName (this.makeDownloadFileName(fileId,fileName));
-		
+		downloader.setExpectedSize (fileSize || null);
+
 		// sink events from the downloader
 		downloader.setEventTarget (this);
 		downloader.onDownloadStarted = 'downloadStarted';
@@ -265,13 +267,14 @@ enyo.kind ({
 			var fileName = context.fileName;
 			var folderId = context.folderId;
 			var folderName = context.folderName;
-			
+			var fileSize = context.fileSize;
+
 			// add the new flder to our folder map.
 			var folderMap = BoxNet.Models.getFolderMap ();
 			folderMap.addFolder (folderId, folderName);
-			
+
 			// begin the download in the new folder.
-			this.addDownload (fileId, fileName, folderName);
+			this.addDownload (fileId, fileName, folderName, fileSize);
 		} else {
 			// #TODO: show error message: error creating folder
 		}

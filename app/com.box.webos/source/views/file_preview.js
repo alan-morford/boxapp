@@ -786,8 +786,10 @@ enyo.kind ({
 			this.$.controls.hide ();
 			this.$.progressStatus.show ();
 		
-			// start the download
-			downloadManager.addDownloadToFolder (fileId, fileName, folderId, folderName);			
+			// start the download (fileInfo.size — already known from the
+			// Box listing — seeds the progress bar's denominator)
+			downloadManager.addDownloadToFolder (fileId, fileName, folderId, folderName,
+				this.fileInfo ? this.fileInfo.size : null);
 			return true;
 		}
 	},
