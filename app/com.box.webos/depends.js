@@ -22,7 +22,8 @@ enyo.depends (
 	"source/tasks/dashboard_sample.js",
 		
 	"source/controls/search_input.js",
-	
+	"source/controls/thumb_scroller.js",
+
 	"source/dialogs/create_folder_dlg.js",
 	"source/dialogs/upload_file_dlg.js",
 	"source/dialogs/message_dlg.js",

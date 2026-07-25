@@ -437,18 +437,56 @@ BoxNet.Utils.isNewerVersion = function (remote, local) {
 // raw HTML (allowHtml:true, same as BoxNet.Widgets.MsgBoxDialog's message
 // label), so a small, safe subset covers the plain "## heading" / "- bullet"
 // / "**bold**" style release notes this project's releases actually use.
+//
+// Markdown treats a single newline as a soft wrap, not a real line break —
+// only a blank line (or a new heading/bullet) starts a new visual line.
+// Turning every source "\n" into "<br>" (as an earlier version of this did)
+// meant the changelog wrapped at whatever column the release notes
+// happened to be hand-typed at, instead of at the popup's own width — this
+// walks line by line and folds wrapped continuation text back onto the
+// heading/bullet/paragraph line it belongs to.
 BoxNet.Utils.formatChangelog = function (markdown) {
-	var html = String (markdown)
+	var text = String (markdown)
 		.replace (/&/g, '&amp;')
 		.replace (/</g, '&lt;')
-		.replace (/>/g, '&gt;');
+		.replace (/>/g, '&gt;')
+		.replace (/\r\n/g, '\n');
 
-	html = html
-		.replace (/\r\n/g, '\n')
-		.replace (/^##+\s*(.*)$/gm, '<strong>$1</strong>')
-		.replace (/^-\s+(.*)$/gm, '&bull;&nbsp;$1')
-		.replace (/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-		.replace (/\n/g, '<br>');
+	var lines = text.split ('\n');
+	var htmlLines = [];
+	var canContinue = false;
 
-	return html;
+	for (var i = 0; i < lines.length; i++) {
+		var line = lines[i];
+
+		if (/^\s*$/.test (line)) {
+			canContinue = false;
+			continue;
+		}
+
+		var headingMatch = /^##+\s*(.*)$/.exec (line);
+		if (headingMatch) {
+			htmlLines.push ('<strong>' + headingMatch[1] + '</strong>');
+			canContinue = false; // never fold plain text into a heading
+			continue;
+		}
+
+		var bulletMatch = /^\s*-\s+(.*)$/.exec (line);
+		if (bulletMatch) {
+			htmlLines.push ('&bull;&nbsp;' + bulletMatch[1]);
+			canContinue = true;
+			continue;
+		}
+
+		var trimmed = line.replace (/^\s+/, '');
+		if (canContinue && htmlLines.length) {
+			htmlLines[htmlLines.length - 1] += ' ' + trimmed;
+		} else {
+			htmlLines.push (trimmed);
+			canContinue = true;
+		}
+	}
+
+	return htmlLines.join ('<br><br>')
+		.replace (/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 };

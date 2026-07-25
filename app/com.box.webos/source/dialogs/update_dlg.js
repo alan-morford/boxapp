@@ -18,12 +18,15 @@ enyo.kind ({
 	components:[
 		{ name:'header', kind:"Header", className: "headerBoxnet", content: 'Update Available' },
 		{ name: 'versionLabel', className: "updateVersionLabel" },
-		// Plain CSS overflow-y:auto isn't reliably scrollable/visible on this
-		// device — BasicScroller is the scroller kind already proven to work
-		// inside an enyo.Popup elsewhere in this app (folder_list.js's upload
-		// popups, search_list.js), unlike the LazyControl-based enyo.Scroller
-		// (see usatoday's UpdatePopup.js for why that one was avoided).
-		{ name: 'changelogScroller', kind: "BasicScroller", className: "updateChangelogScroller",
+		// BasicScroller (proven to work inside an enyo.Popup elsewhere in
+		// this app — folder_list.js's upload popups, search_list.js —
+		// unlike the LazyControl-based enyo.Scroller, see usatoday's
+		// UpdatePopup.js for why that one was avoided) scrolls via a CSS
+		// transform, not real scrollTop, so a native ::-webkit-scrollbar
+		// thumb never moves. BoxNet.Widgets.ThumbScroller (source/controls/
+		// thumb_scroller.js) is the same BasicScroller with a real
+		// synced thumb drawn on top of it.
+		{ name: 'changelogScroller', kind: BoxNet.Widgets.ThumbScroller, className: "updateChangelogScroller",
 		  horizontal:false, autoHorizontal:false,
 		  components: [
 			{ name: 'changelog', allowHtml:true, className: "updateChangelogText" }
@@ -46,6 +49,9 @@ enyo.kind ({
 		this.$.changelog.setContent (inChangelogHtml);
 
 		this.resized ();
+		// Content height just changed (was empty at open()) — resize the
+		// thumb for it now instead of waiting for the user's first scroll.
+		this.$.changelogScroller.updateThumb ();
 	},
 
 	// @event handlers...
