@@ -1146,11 +1146,26 @@ margin-bottom: 15px;}
    block so it doesn't have to fight that block's inline-block sizing. */
 .updateDialog { padding: 5px 10px; display: inline-block; border-radius: 7px; }
 .updateVersionLabel { padding: 10px 15px 0 15px; font-size: 14px; font-weight: bold; }
-.updateChangelogText {
-    padding: 10px 15px;
-    font-size: 13px;
-    max-height: 220px;
+
+/* BasicScroller renders as a plain overflow:auto box (see update_dlg.js for
+   why BasicScroller instead of enyo.Scroller) — fixed height is what makes
+   it actually scroll instead of growing with its content. The
+   ::-webkit-scrollbar rules give it a visible thumb: this WebKit is old
+   enough that scrollbars aren't auto-hidden the way touch-first browsers
+   do, but they render nearly invisible (1px, no contrast) without this. */
+.updateChangelogScroller {
+    height: 220px;
     overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 15px;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+}
+.updateChangelogScroller::-webkit-scrollbar { width: 10px; }
+.updateChangelogScroller::-webkit-scrollbar-track { background: #eee; }
+.updateChangelogScroller::-webkit-scrollbar-thumb { background: #999; border-radius: 5px; }
+.updateChangelogText {
+    font-size: 13px;
 }
 .updateButtonRow { padding: 10px 15px 15px 15px; }
 .updateButtonRow .enyo-button { -webkit-box-shadow: #999999 0 0px 2px !important; }

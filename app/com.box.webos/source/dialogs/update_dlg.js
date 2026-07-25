@@ -18,7 +18,17 @@ enyo.kind ({
 	components:[
 		{ name:'header', kind:"Header", className: "headerBoxnet", content: 'Update Available' },
 		{ name: 'versionLabel', className: "updateVersionLabel" },
-		{ name: 'changelog', allowHtml:true, className: "updateChangelogText" },
+		// Plain CSS overflow-y:auto isn't reliably scrollable/visible on this
+		// device — BasicScroller is the scroller kind already proven to work
+		// inside an enyo.Popup elsewhere in this app (folder_list.js's upload
+		// popups, search_list.js), unlike the LazyControl-based enyo.Scroller
+		// (see usatoday's UpdatePopup.js for why that one was avoided).
+		{ name: 'changelogScroller', kind: "BasicScroller", className: "updateChangelogScroller",
+		  horizontal:false, autoHorizontal:false,
+		  components: [
+			{ name: 'changelog', allowHtml:true, className: "updateChangelogText" }
+		  ]
+		},
 		{ kind: enyo.HFlexBox, pack:'end', className:'updateButtonRow', components: [
 			{ kind: 'Button', caption:'Later', onclick:'laterButton_Tapped' },
 			{ kind: 'Button', caption:'Update', className:'updateBtn', onclick:'updateButton_Tapped' }
