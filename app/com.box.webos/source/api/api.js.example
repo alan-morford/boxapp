@@ -97,6 +97,19 @@ BoxNet.Api._authHeaders = function () {
     return { 'Authorization': 'Bearer ' + BoxNet.Globals.authToken };
 };
 
+// Unauthenticated GitHub API request (no Box auth headers). Callback
+// receives the raw xhr; parse with BoxNet.Api.parseUpdateCheckResponse.
+BoxNet.Api.checkForUpdate = function (callbackTarget, callbackMethod) {
+    enyo.xhr.request({
+        url:      BoxNet.UPDATE_RELEASES_URL,
+        method:   'GET',
+        callback: function (inResp, inXhr) {
+            BoxNet.Api._lastXhr = inXhr;
+            callbackTarget[callbackMethod](inXhr);
+        }
+    });
+};
+
 BoxNet.Api.getCall = function (apiURL, callbackTarget, callbackMethod) {
     if (!apiURL) return;
     enyo.xhr.request({
@@ -190,7 +203,11 @@ BoxNet.Api.deleteFileUrl = function (authToken, targetType, targetId) {
 BoxNet.Api.searchUrl = function (authToken, query, sort, page, pageSize, direction, params) {
     var url = BoxNet.Api.API_BASE + '/search?query=' + encodeURIComponent(query);
     if (pageSize) url += '&limit=' + pageSize;
-    if (page)     url += '&offset=' + (page * (pageSize || 20));
+    // page is 1-based (search_list.js pageIndex starts at 1) but Box's
+    // offset is 0-based — page*(pageSize) was skipping the first pageSize
+    // results on every search, so a search with <= pageSize matches always
+    // came back empty (the "your files are currently being indexed" dead end).
+    if (page)     url += '&offset=' + ((page - 1) * (pageSize || 20));
     return url;
 };
 

@@ -416,3 +416,39 @@ BoxNet.Utils.copyToClipboard = function (text, inputControl) {
 
 	return copied;
 }
+
+// Numeric-segment compare so "1.10.0" correctly beats "1.9.0" — a plain
+// string compare would get that backwards.
+BoxNet.Utils.isNewerVersion = function (remote, local) {
+	var r = String (remote).split ('.');
+	var l = String (local).split ('.');
+	var len = Math.max (r.length, l.length);
+	for (var i = 0; i < len; i++) {
+		var rv = parseInt (r[i], 10) || 0;
+		var lv = parseInt (l[i], 10) || 0;
+		if (rv > lv) return true;
+		if (rv < lv) return false;
+	}
+	return false;
+};
+
+// GitHub release bodies are GitHub-flavored markdown; this app has no
+// markdown renderer, but UpdateDialog's changelog control already renders
+// raw HTML (allowHtml:true, same as BoxNet.Widgets.MsgBoxDialog's message
+// label), so a small, safe subset covers the plain "## heading" / "- bullet"
+// / "**bold**" style release notes this project's releases actually use.
+BoxNet.Utils.formatChangelog = function (markdown) {
+	var html = String (markdown)
+		.replace (/&/g, '&amp;')
+		.replace (/</g, '&lt;')
+		.replace (/>/g, '&gt;');
+
+	html = html
+		.replace (/\r\n/g, '\n')
+		.replace (/^##+\s*(.*)$/gm, '<strong>$1</strong>')
+		.replace (/^-\s+(.*)$/gm, '&bull;&nbsp;$1')
+		.replace (/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+		.replace (/\n/g, '<br>');
+
+	return html;
+};

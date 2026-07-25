@@ -31,10 +31,6 @@
 	},
 
 	{
-		"source": "AppendLogCommandAssistant.js"
-	},
-
-	{
 		"source": "TestHttpsCommandAssistant.js"
 	},
 

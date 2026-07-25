@@ -118,14 +118,21 @@ Both were silently broken:
 
 ## Reading the logs
 
-There are **two** log streams. Knowing which is which saves a lot of guessing.
+There is **one** log stream: the live console, reached over **novacom**. There used to be a
+second, persistent `/media/internal/boxlog.txt` file the service and app wrote diagnostics to —
+that's been removed in favor of novacom-only logging (only one novacom session can be attached to
+the device at a time anyway, same constraint WOSQI competes with, so a second always-on log file
+wasn't buying much). If you're hunting for `boxlog.txt` in older notes, it no longer exists —
+everything now goes through `console.log`/`this.log()`.
 
-### 1. Console log (`/var/log/messages`) — app + service
+### Console log (`/var/log/messages`) — app + service
 
 Both the Enyo app and the Node service log here:
 - **App (UI):** the app-side code uses `this.log()` / `this.warn()` / `this.error()` (Enyo's
-  logging, i.e. `enyo.log`). Lines look like `LoginForm.gotAuthCode: getAuthCode reply: …`.
-- **Service:** the Node service's `console.log(...)` also lands here.
+  logging, i.e. `enyo.log`), plus plain `console.log(...)` in a few places. Lines look like
+  `LoginForm.gotAuthCode: getAuthCode reply: …`.
+- **Service:** the Node service's `console.log(...)` also lands here (this is what the `Curl*`/
+  `*CommandAssistant.js` files' `logLine()` helpers write to now, instead of a file).
 
 This requires the device to be in **Developer Mode** and reachable over **novacom** (the same
 transport WOSQI uses). Then, from your computer:
@@ -145,31 +152,9 @@ readontouch uses, `{ "logLevel": 0 }`). Lower = quieter — `error`/`warn` survi
 plain `log` is dropped first. With no file present, Enyo's default shows everything, so the
 `this.log()` diagnostics are visible during development.
 
-### 2. `/media/internal/boxlog.txt` — persistent file log
-
-A plain text file on the device's USB partition, written directly by the **service** (see
-`logLine()` in the `Curl*`/`*CommandAssistant.js` files) and, historically, by the app via the
-service's `AppendLog` command. Its advantages over the console log:
-- it **persists** across reboots and doesn't need a live novacom session to capture, and
-- it unifies app + service lines in one file.
-
-Read it any of these ways:
-
-```sh
-# Over a device shell:
-novaterm
-tail -n 100 /media/internal/boxlog.txt
-tail -f /media/internal/boxlog.txt        # live
-
-# Or pull it to your computer to read/attach:
-novacom get file:///media/internal/boxlog.txt > boxlog.txt
-```
-
-It's also reachable as a USB mass-storage file if you mount the TouchPad's drive.
-
-**Which to use:** for app-side flow (login, UI) prefer the console via `palm-log` — it's live and
-level-controlled. For the **service** (curl upload/download), `boxlog.txt` is the richer source,
-since the assistants write detailed lines there (e.g. `CurlDownload: FAILED … curlExit=35 …`).
+**Only one novacom session at a time.** `palm-log -f`/`novaterm` and webOS Quick Install both need
+exclusive device access — don't leave a tail running in the background while a build is pending
+install; kill it before telling anyone a new `.ipk` is ready to test.
 
 > **Diagnostics:** the boot-time `TestHttps`/`TestCurl` probes (in `splash.js` + the service) and
 > the verbose `login.js` `this.log()` lines are development aids, not required for the app to run.

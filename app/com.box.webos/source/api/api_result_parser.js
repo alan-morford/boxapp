@@ -331,6 +331,41 @@ BoxNet.Api.parseSearchResponse = function (ignored) {
     return result;
 };
 
+// ─── Update check (GitHub Releases) ───────────────────────────────
+
+// Silent-by-design: a GitHub API hiccup, rate limit, missing .ipk asset, or
+// the device being offline all just fall through to 'e_update_check_failed'
+// — splash.js skips the popup rather than showing an error, so this never
+// interrupts app launch.
+BoxNet.Api.parseUpdateCheckResponse = function (ignored) {
+    var json = BoxNet.Api._parseJson(BoxNet.Api._lastXhr);
+    var result = {};
+
+    if (!json || !json.tag_name) {
+        result.status = 'e_update_check_failed';
+        return result;
+    }
+
+    var ipkAsset = null;
+    var assets = json.assets || [];
+    for (var i = 0; i < assets.length; i++) {
+        if (/\.ipk$/i.test(assets[i].name || '')) {
+            ipkAsset = assets[i];
+            break;
+        }
+    }
+    if (!ipkAsset) {
+        result.status = 'e_update_check_failed';
+        return result;
+    }
+
+    result.status     = 's_update_check';
+    result.version    = String(json.tag_name).replace(/^v/i, '');
+    result.changelog  = json.body || '';
+    result.downloadUrl = ipkAsset.browser_download_url;
+    return result;
+};
+
 // ─── Comments (v2 stub) ──────────────────────────────────────────
 
 BoxNet.Api.parseGetComments = function (ignored) {

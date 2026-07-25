@@ -1141,5 +1141,20 @@ margin-bottom: 15px;}
     width: 100%;
 }
 
+/* Update-available dialog (source/dialogs/update_dlg.js) — same look and
+   feel as .msgBoxDialog/.headerBoxnet above, this is just a separate rule
+   block so it doesn't have to fight that block's inline-block sizing. */
+.updateDialog { padding: 5px 10px; display: inline-block; border-radius: 7px; }
+.updateVersionLabel { padding: 10px 15px 0 15px; font-size: 14px; font-weight: bold; }
+.updateChangelogText {
+    padding: 10px 15px;
+    font-size: 13px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+.updateButtonRow { padding: 10px 15px 15px 15px; }
+.updateButtonRow .enyo-button { -webkit-box-shadow: #999999 0 0px 2px !important; }
+.updateBtn { background-color: #64A1CA !important; color: #fff !important; margin-left: 10px; }
+
 
 

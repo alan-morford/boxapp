@@ -21,12 +21,6 @@ enyo.kind ({
 	components:[
 
 				{
-					name: "logSrvc",
-					kind: enyo.PalmService,
-					service: BoxNet.BOX_NET_SERVICE
-				},
-
-				{
 					name: "curlUploadSrvc",
 					kind: enyo.PalmService,
 					service: BoxNet.BOX_NET_SERVICE,
@@ -159,10 +153,10 @@ enyo.kind ({
 	},
 	//* @protected methods...
 
-	// Temporary diagnostic: appends a line to /media/internal/boxlog.txt via
-	// the service, since this device has no accessible console.
+	// Diagnostic logging, watched live via `palm-log -f com.box.webos`
+	// (novacom) instead of writing to boxlog.txt.
 	_log: function (msg) {
-		this.$.logSrvc.call({ message: msg }, { method: 'AppendLog' });
+		console.log (msg);
 	},
 
 	//* Starts the upload process. Must call this after settings the

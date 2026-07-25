@@ -214,8 +214,9 @@ enyo.kind ({
 		
 		// fetch results
 		var apiURL = BoxNet.Api.searchUrl (BoxNet.Globals.authToken, this.searchKeyword,
-											this.sort, this.pageIndex, this.pageSize, 
+											this.sort, this.pageIndex, this.pageSize,
 											this.direction, this.params);
+		console.log ('BoxNet: search request keyword="' + this.searchKeyword + '" url=' + apiURL);
 		BoxNet.Api.getCall ( apiURL, this, 'search_CallBack' );
 		}
 	},
@@ -436,18 +437,24 @@ enyo.kind ({
 	search_CallBack: function (xhr) {
 		this.$.spinner.hide ();
 
+		console.log ('BoxNet: search response httpStatus=' + (xhr && xhr.status) +
+		             ' responseText(first 300)=' + String(xhr && xhr.responseText).slice(0, 300));
+
 		var response = BoxNet.Api.parseSearchResponse (xhr.responseXML);
 		if (response.status == 's_search') {
 			this.searchResults = response;
 			this.countFiles = this.searchResults.files.length;
 			this.countFolders = this.searchResults.folders.length;
-			
+
 			//Code Added by Rakesh
 			// To handle odering folders
 			//this.sortFoldersByCollobration(this.searchResults);
-		}			
-		
-		this.$.searchList.render ();		
-		BoxNet.fireEvent (this, this.onUpdate);		
+		}
+
+		console.log ('BoxNet: search parsed status=' + response.status +
+		             ' files=' + this.countFiles + ' folders=' + this.countFolders);
+
+		this.$.searchList.render ();
+		BoxNet.fireEvent (this, this.onUpdate);
 	}
 });

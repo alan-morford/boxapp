@@ -58,9 +58,12 @@ do a Luna restart or reboot.
 ## How to see what's happening (there is no on-device console)
 
 - **`palm-log -f com.box.webos`** — live app + service logs (needs Developer Mode + novacom).
-- **`/media/internal/boxlog.txt`** — persistent log the service writes (survives reboots).
-- The app writes rich diagnostics to `boxlog.txt`, and logs boot probes `TestHttps`/`TestCurl`
-  that confirm what networking works. See `README.md` → "Reading the logs".
+  This is now the *only* diagnostic mechanism — `boxlog.txt` file logging was removed (all
+  diagnostics go through `console.log`/`this.log()` instead) since only one novacom session can
+  be attached at a time anyway. See `README.md` → "Reading the logs".
+- Only one novacom session (`palm-log -f` / `novacom -t open tty://`) can be attached at once —
+  it competes with webOS Quick Install for the device. Don't leave one running in the background
+  while a build is pending install.
 
 ## Where things live
 

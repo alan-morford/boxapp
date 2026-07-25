@@ -37,12 +37,6 @@
 			 },
 
 			 {
-			 "name": "AppendLog",
-			 "assistant": "AppendLogCommandAssistant",
-			 "public": true
-			 },
-
-			 {
 			 "name": "TestHttps",
 			 "assistant": "TestHttpsCommandAssistant",
 			 "public": true

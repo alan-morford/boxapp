@@ -892,13 +892,13 @@ enyo.kind ({
 		//}
 	},
 	
-	// Diagnostic logging for the thumbnail-preview path, to /media/internal/boxlog.txt
-	// (same mechanism as download_manager.js/downloader.js — there's no on-device
-	// console). Prefixed distinctly from FileDownloader's own "startDownload (curl):"
-	// lines (which also fire for this same request) so the two are easy to tell apart
-	// when reading the log.
+	// Diagnostic logging for the thumbnail-preview path, watched live via
+	// `palm-log -f com.box.webos` (novacom) instead of boxlog.txt. Prefixed
+	// distinctly from FileDownloader's own "startDownload (curl):" lines
+	// (which also fire for this same request) so the two are easy to tell
+	// apart when reading the log.
 	_logThumb: function (msg) {
-		this.$.boxSrvc.call ({ message: 'ThumbPreview: ' + msg }, { method: 'AppendLog' });
+		console.log ('ThumbPreview: ' + msg);
 	},
 
 	// Box's thumbnail endpoint is asynchronous: if a thumbnail for this file

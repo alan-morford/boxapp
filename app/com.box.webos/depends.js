@@ -30,7 +30,8 @@ enyo.depends (
 	"source/dialogs/home_page_help_dlg.js",
 	"source/dialogs/overview_video_dlg.js",
 	"source/dialogs/preferences_dlg.js",
-	
+	"source/dialogs/update_dlg.js",
+
 	"source/views/login.js",
 	"source/views/registration.js",
 	"source/views/home_page.js",

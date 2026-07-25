@@ -32,7 +32,7 @@ BoxNet.TOUR_URL =				"http://sites.box.net/mobile/webos/tablet/tour/";
 BoxNet.OVERVIEW_VIDEO_URL =			"videos/box_webos_1024x768.c.mp4";
 //BoxNet.OVERVIEW_VIDEO_URL =		"videos/box_webos_1024x768.mov";
 
-BoxNet.COPYRIGHT_TEXT =			"Version 1.1.1 &copy; 2026 Box.com. All Rights reserved.";
+BoxNet.COPYRIGHT_TEXT =			"Version 1.1.3 &copy; 2026 Box.com. All Rights reserved.";
 BoxNet.FAQS_URL =				"http://support.box.net/";
 
 // App Ids of external apps...
@@ -51,6 +51,16 @@ BoxNet.APP_ID =					"com.box.webos";
 // Palm service paths
 BoxNet.APP_MANAGER_SERVICE =	"palm://com.palm.applicationManager/";
 BoxNet.BOX_NET_SERVICE =		"palm://com.box.webos.service/";
+
+// Kept in sync with appinfo.json's "version" by hand (see CLAUDE.md cliff
+// #3 — there's no build-time sed step wiring the two together). Used only
+// to compare against the latest GitHub release for the update-available
+// popup in splash.js.
+BoxNet.APP_VERSION =			"1.1.3";
+
+// GitHub Releases API for this app, polled once per cold start
+// (splash.js checkForUpdate) to offer an in-app "Update Available" popup.
+BoxNet.UPDATE_RELEASES_URL =	"https://api.github.com/repos/alan-morford/boxapp/releases/latest";
 
 // Default Settings...
 

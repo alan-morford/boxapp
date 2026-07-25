@@ -1,17 +1,13 @@
 var https = require('https');
 var dns = require('dns');
-var fs = require('fs');
 
 var TestHttpsCommandAssistant = function() {
 }
 
+// Watched live via `palm-log -f com.box.webos` (novacom) instead of
+// writing to boxlog.txt.
 function logLine(msg) {
-	try {
-		var line = '[' + new Date().toISOString() + '] ' + msg + '\n';
-		var fd = fs.openSync ('/media/internal/boxlog.txt', 'a');
-		fs.writeSync (fd, line, null, 'utf8');
-		fs.closeSync (fd);
-	} catch (e) {}
+	console.log (msg);
 }
 
 function testGet(label, hostname, path) {

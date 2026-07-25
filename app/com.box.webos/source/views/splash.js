@@ -47,9 +47,9 @@ enyo.kind({
 		  method: "TestCurl"
 		},
 
-		{ name: "logSrvc",
-		  kind: enyo.PalmService,
-		  service: BoxNet.BOX_NET_SERVICE
+		{ name: "updateDlg",
+		  kind: BoxNet.Widgets.UpdateDialog,
+		  onUpdateConfirmed: "updateDlg_onConfirmed"
 		}
 	],
 
@@ -70,6 +70,7 @@ enyo.kind({
 		enyo.keyboard.setResizesWindow(false);
 
 		this.callWifiConnection();
+		this.checkForUpdate();
 
 		var authToken    = localStorage['boxnet.authToken'];
 		var refreshToken = localStorage['boxnet.refreshToken'];
@@ -99,6 +100,51 @@ enyo.kind({
 		this.$.wifiService.call({});
 	},
 
+	// ── Update check (GitHub Releases) ────────────────────────────
+
+	// Runs once per cold start (create() only fires once per app launch, not
+	// on every windowActivated) — matches "ask again next launch" rather
+	// than nagging every time the app is switched back into. Fired
+	// unconditionally, independent of login state.
+	checkForUpdate: function () {
+		BoxNet.Api.checkForUpdate(this, 'checkForUpdate_callBack');
+	},
+
+	checkForUpdate_callBack: function (xhr) {
+		var response = BoxNet.Api.parseUpdateCheckResponse(null);
+		if (response.status !== 's_update_check') return;
+
+		if (!BoxNet.Utils.isNewerVersion(response.version, BoxNet.APP_VERSION)) return;
+
+		this._pendingUpdateUrl = response.downloadUrl;
+		this.$.updateDlg.showRelease(
+			'Version ' + response.version,
+			BoxNet.Utils.formatChangelog(response.changelog)
+		);
+	},
+
+	// Hands the actual download+install off to Preware rather than fetching
+	// the .ipk in-app (see update.MD / novacom.md for the pattern this is
+	// based on): applicationManager "open" with type:"install"/file:<url>
+	// tells Preware to fetch and install that .ipk directly.
+	updateDlg_onConfirmed: function () {
+		if (!this._pendingUpdateUrl) return;
+
+		this.$.appManagerSrvc.call({
+			id: 'org.webosinternals.preware',
+			params: { type: 'install', file: this._pendingUpdateUrl }
+		});
+
+		// Preware is about to overwrite this app's own .ipk on disk, so it
+		// can't safely keep running. Give webOS a couple seconds to bring
+		// Preware to the foreground, then close this app's own card so
+		// there's no stale running instance of the version about to be
+		// replaced.
+		setTimeout(function () {
+			window.close();
+		}, 2000);
+	},
+
 	handlerOnSuccess: function (inSender, inResponse) {
 		this.isConnectionAvailable = inResponse.isInternetConnectionAvailable;
 	},
@@ -109,10 +155,10 @@ enyo.kind({
 
 	// ── Token refresh ─────────────────────────────────────────────
 
-	// Temporary diagnostic: appends a line to /media/internal/boxlog.txt via
-	// the service, since this device has no accessible console.
+	// Diagnostic logging, watched live via `palm-log -f com.box.webos`
+	// (novacom) instead of writing to boxlog.txt.
 	_log: function (msg) {
-		this.$.logSrvc.call({ message: msg }, { method: 'AppendLog' });
+		console.log (msg);
 	},
 
 	// Handles the broker's /refresh response. The broker does the actual token

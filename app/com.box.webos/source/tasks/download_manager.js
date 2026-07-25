@@ -99,11 +99,8 @@ enyo.kind ({
 	// adds a new download...
 	addDownload: function (fileId, fileName, folderName, fileSize) {
 		console.log ('Downloading: ' + fileId + ', ' + fileName + ', ' + folderName);
-		this.$.boxSrvc.call (
-			{ message: 'addDownload called: fileId=' + fileId + ' fileName=' + fileName +
-			           ' folderName=' + folderName },
-			{ method: 'AppendLog' }
-		);
+		console.log ('addDownload called: fileId=' + fileId + ' fileName=' + fileName +
+		             ' folderName=' + folderName);
 
 		// check if file with specified id is already in our list
 		if (this.downloadExists (fileId)) {
@@ -210,28 +207,19 @@ enyo.kind ({
 		// redirect stub). Check the actual on-disk size against what the
 		// downloader itself reported it received.
 		var fullPath = downloadItem.downloader.getDestDir() + downloadItem.downloader.getDestFileName();
-		this.$.boxSrvc.call (
-			{ message: 'Download diagnostic: file=' + fullPath +
-			           ' reportedTotal=' + downloadItem.downloader.getTotalSize() +
-			           ' reportedReceived=' + downloadItem.downloader.getAmountReceived() },
-			{ method: 'AppendLog' }
-		);
+		console.log ('Download diagnostic: file=' + fullPath +
+		             ' reportedTotal=' + downloadItem.downloader.getTotalSize() +
+		             ' reportedReceived=' + downloadItem.downloader.getAmountReceived());
 		this.$.boxSrvc.call (
 			{ path: fullPath },
 			{ method: 'GetFileSize',
 			  onSuccess: enyo.bind(this, function (inSender2, inResp2) {
-				  this.$.boxSrvc.call(
-					  { message: 'Download diagnostic: actual on-disk size for ' + fullPath +
-					             ' = ' + inResp2.size },
-					  { method: 'AppendLog' }
-				  );
+				  console.log ('Download diagnostic: actual on-disk size for ' + fullPath +
+				               ' = ' + inResp2.size);
 			  }),
 			  onFailure: enyo.bind(this, function (inSender2, inResp2) {
-				  this.$.boxSrvc.call(
-					  { message: 'Download diagnostic: GetFileSize FAILED for ' + fullPath +
-					             ' = ' + JSON.stringify(inResp2) },
-					  { method: 'AppendLog' }
-				  );
+				  console.log ('Download diagnostic: GetFileSize FAILED for ' + fullPath +
+				               ' = ' + JSON.stringify(inResp2));
 			  })
 			}
 		);
