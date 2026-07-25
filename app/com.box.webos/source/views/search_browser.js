@@ -103,6 +103,17 @@ enyo.kind ({
 	getSearchList: function () {
 		return this.$.searchList;
 	},
+
+	// The file preview pane is now showing a deleted file. Unlike
+	// folder_list_cont.js, a search result's parent folder pane usually
+	// isn't open at all (search results are flat), so rather than the
+	// fragile getFolderPaneById lookup, just pop all the way back to the
+	// search results root and re-run the search.
+	fileDeleted: function (inSender, inFileInfo) {
+		this.removePanesAt (1);
+		this.$.slidingPane.selectViewByIndex (0);
+		this.getSearchList ().refreshList ();
+	},
 	
 	// Returns the current path in the search browser...
 	getPath: function () {
@@ -359,9 +370,10 @@ enyo.kind ({
 			width:			BoxNet.Widgets.SearchBrowser.kMIN_FILE_PREV_PANE_SIZE + 'px',
 			className:		"filePreviewPane",
 			components:[
-				{ 
-				kind:		"BoxNet.Widgets.FileView", 
-				name:		"filePreview", 
+				{
+				kind:		"BoxNet.Widgets.FileView",
+				onDeleteComplete: "fileDeleted",
+				name:		"filePreview",
 				index:		this.countPanes,
 				flex:		1
 				}

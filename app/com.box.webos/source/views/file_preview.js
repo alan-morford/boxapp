@@ -225,7 +225,22 @@ enyo.kind ({
 			subscribe:	true,
 			onSuccess:	"curlShareSuccess",
 			onFailure:	"curlShareFailure"
-		}
+		},
+		{
+			// Same CORS fix as curlShareSrvc above, for DELETE instead of PUT
+			// (see CurlDeleteCommandAssistant.js / folder_list.js's own
+			// curlDeleteSrvc, confirmed via novacom: direct XHR DELETE gets a
+			// 403 cors_origin_not_whitelisted).
+			name:		"curlDeleteSrvc",
+			kind:		enyo.PalmService,
+			service:	BoxNet.BOX_NET_SERVICE,
+			method:		"CurlDelete",
+			subscribe:	true,
+			onSuccess:	"curlDeleteSuccess",
+			onFailure:	"curlDeleteFailure"
+		},
+		{ name: 'deleteConfirmDlg', kind: BoxNet.Widgets.ConfirmDialog,
+		  onConfirm: 'deleteConfirmDlg_onConfirm' }
 	],
 	
 	published: {
@@ -259,7 +274,14 @@ enyo.kind ({
 	//added to handle issue 4561
 	events: {
 		// Event fired when the file is uploaded.
-		onUploadCompletion: ''
+		onUploadCompletion: '',
+
+		// Event fired once the file has actually been deleted from Box —
+		// this pane is now showing a file that no longer exists, so the
+		// owner (folder_list_cont.js / search_browser.js) needs to pop
+		// back to the parent folder pane. Carries the deleted fileInfo
+		// (specifically .parentId) so the caller knows which pane that is.
+		onDeleteComplete: ''
 	},
 	
 	// Ctor
@@ -274,6 +296,7 @@ enyo.kind ({
 	create: function () {
 		this.inherited (arguments);
 		this.$.saveAsFileDlg.setEventTarget (this);
+		this.$.deleteConfirmDlg.setEventTarget (this);
 		this.isFlagForSaved = true;
 	},
 	
@@ -770,9 +793,61 @@ enyo.kind ({
 		}
 	},
 
+	deleteFile: function() {
+		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
+					this.$.dlgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 					title:"No Internet Connection" } );
+		}else if (this.fileInfo) {
+			this.$.deleteConfirmDlg.showConfirm ({
+				title: 'Delete',
+				message: 'Delete "' + this.fileInfo.name + '"? This cannot be undone.',
+				confirmCaption: 'Delete'
+			});
+		}
+	},
+
+	deleteConfirmDlg_onConfirm: function () {
+		if (!this.fileInfo) return;
+
+		var apiURL = BoxNet.Api.deleteFileUrl (BoxNet.Globals.authToken, 'file', this.fileInfo.id);
+		this._curlDeleteRequest = this.$.curlDeleteSrvc.call ({
+			url: apiURL,
+			authToken: BoxNet.Globals.authToken
+		});
+	},
+
+	// Box's DELETE endpoints return 204 No Content (no JSON body) on success.
+	curlDeleteSuccess: function (inSender, inResp) {
+		// First response is just the subscription ack — ignore, wait for the
+		// real result (identified by having responseText/httpStatus).
+		if (inResp && inResp.subscribed) return;
+
+		this._stopCurlDeleteRequest ();
+
+		var httpStatus = inResp && inResp.httpStatus;
+		if (httpStatus >= 200 && httpStatus < 300) {
+			var deletedFileInfo = this.fileInfo;
+			this.fileInfo = null;
+			BoxNet.fireEvent (this, this.onDeleteComplete, deletedFileInfo);
+		} else {
+			this.$.dlgBox.showMessage ( { message: 'Could not delete this file.', title: "Error" } );
+		}
+	},
+
+	curlDeleteFailure: function (inSender, inResp) {
+		this._stopCurlDeleteRequest ();
+		this.$.dlgBox.showMessage ( { message: 'Could not reach Box to delete this file.', title: "Error" } );
+	},
+
+	_stopCurlDeleteRequest: function () {
+		if (this._curlDeleteRequest) {
+			this._curlDeleteRequest.destroy ();
+			this._curlDeleteRequest = null;
+		}
+	},
+
 	// @protected methods...
-	
-	doDownloadFile: function (fileId, fileName, folderId, folderName) {	
+
+	doDownloadFile: function (fileId, fileName, folderId, folderName) {
 	
 		// download the file using our download manager
 		var downloadManager = BoxNet.Tasks.getDownloadManager ();

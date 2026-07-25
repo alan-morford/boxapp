@@ -21,9 +21,11 @@ enyo.kind({
 				{ kind: "Item", name:"folderListCell", 
 				  className: "folderListVirtualCell",
 				  layoutKind:"HFlexLayout",
-				  onclick: "folderList_itemTapped", 
+				  onclick: "folderList_itemTapped",
+				  onmousehold: "folderList_itemHeld",
 				  //onmousedown: "folderList_itemTapped",
 				  components: [
+					{ kind: "Image", name:"itemCheckbox", className:"itemCheckbox", showing:false },
 					{ className:'iconDiv', components:[
 						{ kind: "Image", name:"icon", className:"icon" },
 					]},
@@ -196,6 +198,8 @@ enyo.kind({
 
 		
 		{ name: 'msgBox', kind: BoxNet.Widgets.MsgBoxDialog },
+		{ name: 'deleteConfirmDlg', kind: BoxNet.Widgets.ConfirmDialog,
+		  onConfirm: 'deleteConfirmDlg_onConfirm', onCancel: 'deleteConfirmDlg_onCancel' },
 		
 		// File picker... 
 		{ name:'filePicker', kind: "FilePicker", 
@@ -222,6 +226,19 @@ enyo.kind({
 			subscribe:	true,
 			onSuccess:	"curlShareSuccess",
 			onFailure:	"curlShareFailure"
+		},
+		{
+			// Box rejects this device's direct XHR DELETE with the same CORS
+			// origin error as PUT (confirmed via novacom: httpStatus=403
+			// cors_origin_not_whitelisted) — route it through the service's
+			// curl process instead. See CurlDeleteCommandAssistant.js.
+			name:		"curlDeleteSrvc",
+			kind:		enyo.PalmService,
+			service:	BoxNet.BOX_NET_SERVICE,
+			method:		"CurlDelete",
+			subscribe:	true,
+			onSuccess:	"curlDeleteSuccess",
+			onFailure:	"curlDeleteFailure"
 		},
 
 		{ kind:"Popup", name:"shareLinkPopup", scrim:true, modal:true,
@@ -348,12 +365,19 @@ enyo.kind({
 		]},
 		
 		// Toolbar...
-		{ name:'toolbar', className: "folderListToolBar", kind: "Toolbar", layoutKind:"HFlexLayout", 
+		{ name:'toolbar', className: "folderListToolBar", kind: "Toolbar", layoutKind:"HFlexLayout",
 		   showing:false, components: [
 			{ kind: "GrabButton", className: "folderListGrabBtn" ,showing:false, name:"grabBtn" },
 			{ name: "addButton", className: "folderListAddBtn", onclick: "doAdd" },
 			{ name: "uploadButton", className: "folderListUploadBtn", onclick: "doUpload" },
-			{ name: "shareButton", className: "folderListShareBtn", onclick: "doShare", showing:true }
+			{ name: "shareButton", className: "folderListShareBtn", onclick: "doShare", showing:true },
+			// Multi-select delete: tap-and-hold a row to enter select mode
+			// (see folderList_itemHeld) — these two swap in for
+			// add/upload/share while selecting.
+			{ name: "cancelSelectButton", className: "folderListCancelSelectBtn", content: "Cancel",
+			  onclick: "doCancelSelect", showing:false },
+			{ name: "deleteButton", className: "folderListDeleteBtn",
+			  onclick: "doDeleteSelected", showing:false }
 		]}
 	],
 
@@ -426,24 +450,32 @@ enyo.kind({
 		
 		// count of file items added in the list
 		this.countFiles = 0;
-        
+
         //Begin
 		this.arrayOfUploadFilesObj = [];
 		this.arrayOfUploadFailedFilesObj = [];
 		this.uploadFileNamesAlreadyExistsArray = [];
 		//End
-		
+
 		// selected item index
 		//this.selectedIndex = -1;
+
+		// Multi-select delete: tap-and-hold a row (folderList_itemHeld)
+		// enters select mode, tapping toggles that row's checkbox
+		// (folderList_itemTapped branches on this.selectMode), keyed by
+		// "folder:<id>" / "file:<id>" so it survives a re-render.
+		this.selectMode = false;
+		this.selectedItems = {};
 	},
-	
+
 	// Creation
 	create: function () {
 		this.inherited (arguments);
-		
+
 		this.$.createFolderDlg.setEventTarget (this);
+		this.$.deleteConfirmDlg.setEventTarget (this);
 		//this.$.uploadFileDlg.setEventTarget (this);
-		
+
 		// force property changes at creation.
 		this.showToolbarChanged ();
 		
@@ -533,7 +565,12 @@ enyo.kind({
 	},
 	
 	// refreshes the folder list
-	refreshList: function () {		
+	refreshList: function () {
+		// A refresh from any other source (app menu, navigating folders)
+		// while mid-selection would otherwise leave stale checkboxes/
+		// toolbar state pointing at rows that no longer exist.
+		if (this.selectMode) this.exitSelectMode ();
+
 		if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
 		this.$.msgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), title:"No 										Internet Connection" } );
 		this.$.notConnectedLabel.show();
@@ -588,18 +625,36 @@ enyo.kind({
 		}
 	},
 	
-    folderList_itemTapped: function (inSender, inEvent) {		
+    folderList_itemTapped: function (inSender, inEvent) {
+		// Enyo's gesture system fires "mousehold" and the normal "click"
+		// as independent, parallel signals from the same press/release —
+		// a hold does NOT suppress the click that follows when the finger
+		// lifts. Without this guard, that trailing click immediately
+		// re-toggled the row folderList_itemHeld had just checked, which
+		// (since it was the only one selected) looked like the checkbox
+		// appearing and then vanishing the instant you lifted your finger.
+		if (this._suppressNextTap) {
+			this._suppressNextTap = false;
+			console.log ('BoxNet: folderList_itemTapped suppressed (trailing click after hold), rowIndex=' + inEvent.rowIndex);
+			return;
+		}
+
+		if (this.selectMode) {
+			this.toggleItemSelection (inEvent.rowIndex);
+			return;
+		}
+
 		// remove selection from the currently selected row
-		if (this.selectedIndex != -1) {			
+		if (this.selectedIndex != -1) {
 			var temp = this.selectedIndex;
 			this.selectedIndex = -1;
-			this.$.folderList.renderRow (temp);			
+			this.$.folderList.renderRow (temp);
 		}
-		
-		// select the new row and redraw it in selected state		
+
+		// select the new row and redraw it in selected state
 		this.selectedIndex = inEvent.rowIndex;
-		this.$.folderList.renderRow (inEvent.rowIndex);		
-		
+		this.$.folderList.renderRow (inEvent.rowIndex);
+
 		// fire folder/file select event
 		var itemIndex = inEvent.rowIndex
         if (itemIndex < this.countFolders) {
@@ -608,14 +663,175 @@ enyo.kind({
 			itemIndex = itemIndex - this.countFolders;
 			BoxNet.fireEvent (this, this.onSelectFile, itemIndex);
 		}
-		
+
 		//Commented by Rakesh
 		//To handle share functionality other than "All Files"
 		//this.$.shareButton.show ();
 	},
-    
-    folderList_onSetupRow: function(inSender, inIndex) {		
-    
+
+	// Tap-and-hold a row to enter multi-select delete mode.
+	folderList_itemHeld: function (inSender, inEvent) {
+		console.log ('BoxNet: folderList_itemHeld rowIndex=' + inEvent.rowIndex + ' selectMode=' + this.selectMode);
+		if (this.selectMode) return; // already in select mode
+		this._suppressNextTap = true;
+		this.enterSelectMode ();
+		this.toggleItemSelection (inEvent.rowIndex);
+	},
+
+	// @public methods... (multi-select delete)
+
+	enterSelectMode: function () {
+		console.log ('BoxNet: enterSelectMode');
+		this.selectMode = true;
+
+		this.$.grabBtn.hide ();
+		this.$.addButton.hide ();
+		this.$.uploadButton.hide ();
+		this.$.shareButton.hide ();
+		this.$.cancelSelectButton.show ();
+		this.$.deleteButton.show ();
+
+		this.$.folderList.render ();
+	},
+
+	exitSelectMode: function () {
+		console.log ('BoxNet: exitSelectMode');
+		this.selectMode = false;
+		this.selectedItems = {};
+
+		this.$.cancelSelectButton.hide ();
+		this.$.deleteButton.hide ();
+		if (this.showGrabBtn) this.$.grabBtn.show ();
+		this.$.addButton.show ();
+		this.$.uploadButton.show ();
+		// Matches refreshList()'s own rule for this button (hidden at the
+		// "All Files" root, shown everywhere else).
+		if (this.folderId == '0') this.$.shareButton.hide (); else this.$.shareButton.show ();
+
+		this.$.folderList.render ();
+	},
+
+	toggleItemSelection: function (inRowIndex) {
+		var isFolder = inRowIndex < this.countFolders;
+		var itemInfo = isFolder
+			? this.getSubFolderInfo (inRowIndex)
+			: this.getFileInfo (inRowIndex - this.countFolders);
+		if (!itemInfo) return;
+
+		var key = (isFolder ? 'folder:' : 'file:') + itemInfo.id;
+		console.log ('BoxNet: toggleItemSelection rowIndex=' + inRowIndex + ' key=' + key +
+		             ' wasSelected=' + (key in this.selectedItems));
+		if (key in this.selectedItems) {
+			delete this.selectedItems[key];
+		} else {
+			this.selectedItems[key] = { type: isFolder ? 'folder' : 'file', id: itemInfo.id, name: itemInfo.name };
+		}
+
+		// Leaving the last item unchecked exits select mode entirely,
+		// rather than leaving an empty toolbar with nothing to delete.
+		var hasAny = false;
+		for (var k in this.selectedItems) { hasAny = true; break; }
+
+		if (hasAny) {
+			this.$.folderList.renderRow (inRowIndex);
+		} else {
+			this.exitSelectMode ();
+		}
+	},
+
+	doCancelSelect: function () {
+		this.exitSelectMode ();
+	},
+
+	doDeleteSelected: function () {
+		var items = [];
+		for (var key in this.selectedItems) items.push (this.selectedItems[key]);
+		if (items.length === 0) return;
+
+		var message = items.length === 1
+			? 'Delete "' + items[0].name + '"? This cannot be undone.'
+			: 'Delete these ' + items.length + ' items? This cannot be undone.';
+
+		this.$.deleteConfirmDlg.showConfirm ({
+			title: 'Delete',
+			message: message,
+			confirmCaption: 'Delete'
+		});
+	},
+
+	// Backing out of the confirm popup backs out of the whole delete flow
+	// — leaving checkboxes ticked with no way to act on them would be a
+	// dead end, not a real "cancel".
+	deleteConfirmDlg_onCancel: function () {
+		this.exitSelectMode ();
+	},
+
+	deleteConfirmDlg_onConfirm: function () {
+		var items = [];
+		for (var key in this.selectedItems) items.push (this.selectedItems[key]);
+		if (items.length === 0) return;
+
+		this._deleteQueue = items;
+		this._deleteFailures = [];
+		this.$.spinner.show ();
+		this._deleteNext ();
+	},
+
+	_deleteNext: function () {
+		if (this._deleteQueue.length === 0) {
+			this.$.spinner.hide ();
+			this.exitSelectMode ();
+			this.refreshList ();
+
+			if (this._deleteFailures.length > 0) {
+				this.$.msgBox.showMessage ({
+					title: 'Delete',
+					message: this._deleteFailures.length + ' item(s) could not be deleted: ' +
+					         this._deleteFailures.join (', ')
+				});
+			}
+			return;
+		}
+
+		this._deleteCurrentItem = this._deleteQueue.shift ();
+		var apiURL = BoxNet.Api.deleteFileUrl (BoxNet.Globals.authToken,
+		                                       this._deleteCurrentItem.type, this._deleteCurrentItem.id);
+		console.log ('BoxNet: _deleteNext calling DELETE ' + apiURL);
+		// Direct app-side XHR DELETE gets rejected by Box with 403
+		// cors_origin_not_whitelisted (confirmed via novacom) — routed
+		// through the service's curl process instead, same fix as
+		// curlShareSrvc/doShare above.
+		this.$.curlDeleteSrvc.call ({ url: apiURL, authToken: BoxNet.Globals.authToken });
+	},
+
+	// Box's DELETE endpoints return 204 No Content (no JSON body) on
+	// success — check the HTTP status directly rather than parsing.
+	curlDeleteSuccess: function (inSender, inResp) {
+		// First response is just the subscription ack — ignore, wait for
+		// the real result (identified by having responseText/httpStatus).
+		if (inResp && inResp.subscribed) return;
+
+		var httpStatus = inResp && inResp.httpStatus;
+		console.log ('BoxNet: curlDeleteSuccess for ' + this._deleteCurrentItem.type + ':' +
+		             this._deleteCurrentItem.id + ' httpStatus=' + httpStatus +
+		             ' responseText(first 300)=' + String(inResp && inResp.responseText).slice(0, 300));
+		if (!(httpStatus >= 200 && httpStatus < 300)) {
+			this._deleteFailures.push (this._deleteCurrentItem.name);
+		}
+		this._deleteCurrentItem = null;
+		this._deleteNext ();
+	},
+
+	curlDeleteFailure: function (inSender, inResp) {
+		console.log ('BoxNet: curlDeleteFailure for ' + this._deleteCurrentItem.type + ':' +
+		             this._deleteCurrentItem.id + ' ' + enyo.json.stringify (inResp));
+		this._deleteFailures.push (this._deleteCurrentItem.name);
+		this._deleteCurrentItem = null;
+		this._deleteNext ();
+	},
+
+    folderList_onSetupRow: function(inSender, inIndex) {
+
 		if (!this.folderData)
 			return false;
 				
@@ -629,6 +845,20 @@ enyo.kind({
         	}else{
 			this.$.folderListCell.addRemoveClass("selectedcell",inIndex == this.selectedIndex);
 			}
+
+			// Multi-select delete checkbox — see folderList_itemHeld/toggleItemSelection.
+			this.$.itemCheckbox.setShowing (this.selectMode);
+			if (this.selectMode) {
+				var rowIsFolder = inIndex < this.countFolders;
+				var rowItemId = rowIsFolder
+					? this.folderData.subFolders[inIndex].id
+					: this.folderData.files[inIndex - this.countFolders].id;
+				var rowKey = (rowIsFolder ? 'folder:' : 'file:') + rowItemId;
+				this.$.itemCheckbox.setSrc (
+					(rowKey in this.selectedItems) ? 'images/ic_checkbox_on.png' : 'images/ic_checkbox_off.png'
+				);
+			}
+
 			if (inIndex < this.countFolders) {
 				// show folder item
 				/*

@@ -5,7 +5,8 @@ enyo.kind ({
 	 
 	 components: [
 		{ kind: 'Pane', flex:1, showing:true, components:[
-		  { name:'filePreview', kind:BoxNet.Widgets.FilePreview, 										onUploadCompletion:"onFileUploadComplete" }
+		  { name:'filePreview', kind:BoxNet.Widgets.FilePreview, 										onUploadCompletion:"onFileUploadComplete",
+			  onDeleteComplete:"onFileDeleteComplete" }
 		]},
 		
 		{ name: 'msgBox', kind: BoxNet.Widgets.MsgBoxDialog },
@@ -15,7 +16,8 @@ enyo.kind ({
 			{ kind: "GrabButton", className: "folderListGrabBtn" },
 			{ name:'downloadButton', className: "filePreviewToolBarDwnldBtn", onclick:"toolButton_onTap" },
 			{ name:'uploadButton', className: "folderListUploadBtn", onclick:"toolButton_onTap" },
-			{ name:'shareButton', className: "folderListShareBtn", onclick:"toolButton_onTap" }
+			{ name:'shareButton', className: "folderListShareBtn", onclick:"toolButton_onTap" },
+			{ name:'deleteButton', className: "folderListDeleteBtn", onclick:"toolButton_onTap" }
 		]}
 	],
    	
@@ -31,13 +33,21 @@ enyo.kind ({
 	events: {
 		//* Event fired when share button is tapped.
 		onShare: '',
-		onUploadCompletion: ''
+		onUploadCompletion: '',
+		// Forwarded from FilePreview.onDeleteComplete once the file is
+		// actually gone — the owner (folder_list_cont.js/search_browser.js)
+		// needs to pop this pane back to the parent folder.
+		onDeleteComplete: ''
 	},
-	
+
 	onFileUploadComplete:function(inSender, inFileIno){
 		BoxNet.fireEvent (this, this.onUploadCompletion, this.fileInfo);
 	},
-	
+
+	onFileDeleteComplete:function(inSender, inFileInfo){
+		BoxNet.fireEvent (this, this.onDeleteComplete, inFileInfo);
+	},
+
 	constructor: function () {
 		this.inherited (arguments);		
 	},	
@@ -64,5 +74,7 @@ enyo.kind ({
 		else if(inSender == this.$.uploadButton) {
 			this.$.filePreview.uploadNewVersionClick (this.$.uploadButton);
 		}
+		else if (inSender == this.$.deleteButton)
+			this.$.filePreview.deleteFile ();
 	}
 });

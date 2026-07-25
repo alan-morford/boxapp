@@ -52,5 +52,9 @@
 
 	{
 		"source": "CurlPutCommandAssistant.js"
+	},
+
+	{
+		"source": "CurlDeleteCommandAssistant.js"
 	}
 ]

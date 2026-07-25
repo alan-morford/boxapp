@@ -72,6 +72,18 @@ enyo.kind ({
 		var folderPane = this.getFolderPaneById (inFileIno.parentId);
 		folderPane.folderList.render();
 	},
+
+	// The file preview pane is now showing a file that no longer exists —
+	// pop back to its parent folder pane (same pattern as navigateToFolder)
+	// and re-fetch that folder's contents so the deleted file is gone.
+	fileDeleted: function(inSender, inFileInfo){
+		var folderPane = this.getFolderPaneById (inFileInfo.parentId);
+		if (!folderPane) return;
+
+		this.removePanesAt (folderPane.index + 1);
+		this.$.slidingPane.selectView (folderPane);
+		folderPane.folderList.refreshList ();
+	},
 	
 	constructor: function () {
 		this.inherited (arguments);
@@ -386,7 +398,8 @@ enyo.kind ({
 				{ 
 				kind:		"BoxNet.Widgets.FileView",
 				onUploadCompletion: "uploadNewVersionCompleted",
-				name:		"filePreview", 
+				onDeleteComplete: "fileDeleted",
+				name:		"filePreview",
 				index:		this.countPanes,
 				flex:		1
 				}

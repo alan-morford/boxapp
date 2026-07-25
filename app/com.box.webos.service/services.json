@@ -73,6 +73,13 @@
 			 "assistant": "CurlPutCommandAssistant",
 			 "subscribe": true,
 			 "public": true
+			 },
+
+			 {
+			 "name": "CurlDelete",
+			 "assistant": "CurlDeleteCommandAssistant",
+			 "subscribe": true,
+			 "public": true
 			 }
 		]
 	}]

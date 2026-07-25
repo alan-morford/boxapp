@@ -197,7 +197,10 @@ BoxNet.Api.getFileInfoUrl = function (authToken, fileId) {
 
 BoxNet.Api.deleteFileUrl = function (authToken, targetType, targetId) {
     var type = (targetType === 'folder') ? 'folders' : 'files';
-    return BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+    var url = BoxNet.Api.API_BASE + '/' + type + '/' + targetId;
+    // Box 409s a folder delete without this if the folder isn't empty.
+    if (targetType === 'folder') url += '?recursive=true';
+    return url;
 };
 
 BoxNet.Api.searchUrl = function (authToken, query, sort, page, pageSize, direction, params) {

@@ -476,8 +476,53 @@ height:38px !important;
 
  .folderListShareBtn:active{
  background:url(../images/ic_send_press.png) no-repeat 0px -1px !important;
- 
+
  }
+
+/* Multi-select delete toolbar buttons (folder_list.js) — same 44x38
+   icon-button convention as the buttons above. */
+.boxnet   .folderListDeleteBtn{
+background:url(../images/ic_delete.png) no-repeat 0px 0px !important;
+-webkit-border-image:none !important;
+border:none !important;
+margin:10px 10px 0 10px;
+width:44px !important;
+height:38px !important;
+}
+.folderListDeleteBtn:active{
+background:url(../images/ic_delete_press.png) no-repeat 0px -1px !important;
+}
+/* Same box shape (margin-top 10px + fixed 38px height) as the icon
+   buttons above, which already center correctly in the 54px toolbar —
+   a bare Control with no fixed size/line-height (the original version of
+   this rule) both mis-centered and left a tiny, unreliable tap target. */
+.boxnet   .folderListCancelSelectBtn{
+-webkit-border-image:none !important;
+border:none !important;
+background:none !important;
+color:#eeeeee;
+font-size:14px;
+text-align:center;
+width:70px !important;
+height:38px !important;
+line-height:38px;
+margin:10px 10px 0 10px;
+padding:0 !important;
+}
+
+/* Checkbox shown on each row in multi-select delete mode (folder_list.js
+   folderList_itemHeld/toggleItemSelection). Deliberately as bare as
+   .iconDiv (display:inline-block + a fixed width, nothing else) — that's
+   the only styling driving .iconDiv's own icon centering in the row's
+   -webkit-box-align:stretch layout, and this checkbox needs to fit into
+   the same layout without disturbing it. Adding a manual margin-top/
+   forced height here previously fought that stretch and pushed the whole
+   row (checkbox AND the file icon next to it) down toward the bottom
+   divider line instead of centering it. */
+.itemCheckbox{
+display:inline-block;
+width:32px;
+}
 
 .boxnet   .filePreviewToolBarDwnldBtn{
 background:url(../images/ic_save.png) no-repeat 0px 0px !important;
@@ -1190,6 +1235,20 @@ margin-bottom: 15px;}
 .updateButtonRow { padding: 10px 15px 15px 15px; }
 .updateButtonRow .enyo-button { -webkit-box-shadow: #999999 0 0px 2px !important; }
 .updateBtn { background-color: #64A1CA !important; color: #fff !important; margin-left: 10px; }
+
+/* Confirm dialog (source/dialogs/confirm_dlg.js) — destructive-action
+   button (e.g. "Delete"), same shape/weight as .updateBtn but red instead
+   of blue to signal it can't be undone. */
+.confirmDialogConfirmBtn { background-color: #c0392b !important; color: #fff !important; margin-left: 10px; }
+
+/* .headerMsgLabel's own border-bottom (shared with MsgBoxDialog, which
+   never wraps its single OK button in .controls) plus .controls' own
+   border-top (shared with every other 2+-button popup in this app, none
+   of which pair it with .headerMsgLabel) render right on top of each
+   other here — two grey lines a few px apart instead of one. Scoped to
+   .confirmDialog so MsgBoxDialog/the other popups keep their own lines. */
+.confirmDialog .headerMsgLabel { border-bottom: none; text-align: center; }
+.confirmDialog .controls { border-top: none; }
 
 
 
