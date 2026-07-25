@@ -11,6 +11,13 @@ enyo.kind ({
 	scrim:				true,
 	width:				'500px',
 
+	published: {
+		// Event delegate — BoxNet.fireEvent (below) is a no-op until the
+		// owner calls setEventTarget(this), same as every other
+		// BoxNet.Widgets dialog (MsgBoxDialog, PreferencesDialog, etc.).
+		eventTarget: null
+	},
+
 	events: {
 		onUpdateConfirmed: ""
 	},

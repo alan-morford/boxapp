@@ -69,6 +69,8 @@ enyo.kind({
 		enyo.setAllowedOrientation("free");
 		enyo.keyboard.setResizesWindow(false);
 
+		this.$.updateDlg.setEventTarget(this);
+
 		this.callWifiConnection();
 		this.checkForUpdate();
 
