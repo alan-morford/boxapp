@@ -21,6 +21,16 @@ enyo.kind({
 		  onFailure: "handlerOnFailure"
 		},
 
+		// Update hand-off to Preware: its own service object so its replies
+		// can't be confused with the other app launches below.
+		{ name: "prewareSrvc",
+		  kind: enyo.PalmService,
+		  service: BoxNet.APP_MANAGER_SERVICE,
+		  method: "open",
+		  onSuccess: "prewareSrvc_onSuccess",
+		  onFailure: "prewareSrvc_onFailure"
+		},
+
 		{ name: "appManagerSrvc",
 		  kind: enyo.PalmService,
 		  service: BoxNet.APP_MANAGER_SERVICE,
@@ -129,23 +139,41 @@ enyo.kind({
 	// Hands the actual download+install off to Preware rather than fetching
 	// the .ipk in-app (see update.MD / novacom.md for the pattern this is
 	// based on): applicationManager "open" with type:"install"/file:<url>
-	// tells Preware to fetch and install that .ipk directly.
+	// tells Preware to fetch and install that .ipk directly. Classic webOS
+	// has Preware (org.webosinternals.preware); LuneOS ships Preware 2
+	// (com.palm.app.preware2), which takes the same params. Try each in turn.
 	updateDlg_onConfirmed: function () {
 		if (!this._pendingUpdateUrl) return;
+		this._prewareIdx = 0;
+		this.launchPreware ();
+	},
 
-		this.$.appManagerSrvc.call({
-			id: 'org.webosinternals.preware',
+	launchPreware: function () {
+		this.$.prewareSrvc.call({
+			id: BoxNet.PREWARE_APP_IDS[this._prewareIdx],
 			params: { type: 'install', file: this._pendingUpdateUrl }
 		});
+	},
 
-		// Preware is about to overwrite this app's own .ipk on disk, so it
-		// can't safely keep running. Give webOS a couple seconds to bring
-		// Preware to the foreground, then close this app's own card so
-		// there's no stale running instance of the version about to be
-		// replaced.
+	// Preware is about to overwrite this app's own .ipk on disk, so it can't
+	// safely keep running. Give webOS a couple seconds to bring Preware to the
+	// foreground, then close this app's own card. Only once a Preware really
+	// launched: closing on a failed launch just made the app vanish.
+	prewareSrvc_onSuccess: function () {
 		setTimeout(function () {
 			window.close();
 		}, 2000);
+	},
+
+	prewareSrvc_onFailure: function (inSender, inResponse) {
+		console.warn('Preware launch failed: ' + BoxNet.PREWARE_APP_IDS[this._prewareIdx] +
+		             ' ' + enyo.json.stringify(inResponse));
+		this._prewareIdx++;
+		if (this._prewareIdx < BoxNet.PREWARE_APP_IDS.length) {
+			this.launchPreware ();
+		} else {
+			enyo.windows.addBannerMessage("Install Preware to update Box", "{}", BoxNet.NOTIFY_BANNER_ICON);
+		}
 	},
 
 	handlerOnSuccess: function (inSender, inResponse) {

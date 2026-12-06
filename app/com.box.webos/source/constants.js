@@ -60,13 +60,15 @@ BoxNet.APP_ID =					"com.box.webos";
 
 // Palm service paths
 BoxNet.APP_MANAGER_SERVICE =	"palm://com.palm.applicationManager/";
+// Installs updates: Preware on classic webOS, Preware 2 on LuneOS (tried in order).
+BoxNet.PREWARE_APP_IDS =		["org.webosinternals.preware", "com.palm.app.preware2"];
 BoxNet.BOX_NET_SERVICE =		"palm://com.box.webos.service/";
 
 // Kept in sync with appinfo.json's "version" by hand (see CLAUDE.md cliff
 // #3 — there's no build-time sed step wiring the two together). Used only
 // to compare against the latest GitHub release for the update-available
 // popup in splash.js.
-BoxNet.APP_VERSION =			"1.2.0";
+BoxNet.APP_VERSION =			"1.3.1";
 
 // GitHub Releases API for this app, polled once per cold start
 // (splash.js checkForUpdate) to offer an in-app "Update Available" popup.

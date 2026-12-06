@@ -20,8 +20,10 @@ will waste your afternoon if you don't know them. The full story is in `README.m
    `palm-package` for exactly this reason — keep it that way.
 
 3. **Bump the version before every reinstall.** webOS won't cleanly reinstall the *same*
-   version. Increment `"version"` in **both** `app/com.box.webos/appinfo.json` **and**
-   `app/com.box.webos.package/packageinfo.json` (keep them identical).
+   version. Increment `"version"` in `app/com.box.webos/appinfo.json` **and**
+   `app/com.box.webos.package/packageinfo.json` **and** `BoxNet.APP_VERSION` in
+   `source/constants.js` (keep all three identical). Miss the last one and the in-app update
+   check compares the old number, so the new release keeps offering itself as an update.
 
 4. **ES5 only.** The app runs on 2009 WebKit and the service on an ancient Node. No `let`/
    `const`, no arrow functions, no `Promise`/`fetch`, no template literals. Use `var` and
