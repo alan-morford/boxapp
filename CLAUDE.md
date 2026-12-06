@@ -26,6 +26,10 @@ will waste your afternoon if you don't know them. The full story is in `README.m
 4. **ES5 only.** The app runs on 2009 WebKit and the service on an ancient Node. No `let`/
    `const`, no arrow functions, no `Promise`/`fetch`, no template literals. Use `var` and
    callbacks. If you write modern JS it will silently break on-device even though it "looks fine."
+   The service must also run on webOS 2.x phones (Pre3), whose Node is older still: it has no
+   `https` module, and its errors have no `e.code` (only `e.message`, e.g. "EEXIST, ..."). A
+   service file that fails to load (e.g. a top-level `require('https')`) stops the loader, and
+   every command listed after it in `sources.json` silently doesn't exist.
 
 5. **New JS file? Register it or it won't load — with no error.** App files go in
    `app/com.box.webos/depends.js`; service files go in `app/com.box.webos.service/sources.json`
@@ -37,11 +41,38 @@ will waste your afternoon if you don't know them. The full story is in `README.m
    If you "simplify" it back to the framework `kind: "Dashboard"`, you get a flood of "Unsafe
    JavaScript attempt to access frame" errors (cross-origin window). Each notification fires a
    **banner** (the pop) *and* a **dashboard** layer (the persistent entry) — that's the webOS
-   pattern; don't drop one.
+   pattern; don't drop one. **Exception: LuneOS.** There `BoxNet.Dashboard` switches to the
+   system window (`$palm-system/...`, as LuneOS's own Email app does): LuneOS has no
+   cross-origin problem and has restyled that window for its notification list, so the old
+   app-local copy looked wrong there. Keep both paths.
 
 7. **Don't set content into a `ModalDialog`'s children before it opens.** This old Enyo creates a
    dialog's children lazily, so `this.$.something.setContent(...)` throws
    "setContent of undefined". Show inline controls instead (that's why the login code is inline).
+
+8. **Don't bring back `SlidingPane` or fixed tablet widths.** The browsers use
+   `BoxNet.Widgets.ColumnPane` (`source/controls/column_pane.js`, modelled on Preware 2's
+   ColumnPanels) so the app works on phone-size screens (LuneOS) as well as the TouchPad. Panes
+   get their left/width from it; don't give them CSS widths. Two gotchas it already hit:
+   Enyo 1.0's `enyo.indexOf` stops at a falsy element (never finds `0`), and this WebKit shrinks
+   an absolutely positioned `-webkit-box` to its content unless it also has a height.
+
+9. **`enyo.PalmService` replies go to a method *name*, never a function.** Enyo 1.0 dispatches
+   `onSuccess`/`onFailure` as `owner[name]`; passing a function (or `enyo.bind(...)`) is silently
+   ignored. Use named handlers and match replies through `contextInfo` (see
+   `DownloadManager.findExisting`).
+
+10. **LuneOS (phones) runs the same ipk, with two differences that already bit us.**
+    - *Service:* the old service framework only gives Foundations' `PalmCall` a bus handle for
+      `com.palm.`/`com.webos.`/`org.webosports.` services, and LuneOS rejects the unnamed
+      fallback, so every command hung. `BoxServiceAssistant` (`globals.js`, named in
+      `services.json`) registers our own handle, on modern Node only. Don't "fix" it with
+      `"privatebus": true` instead: webOS 2/3 then refuse the service's activity calls.
+    - *CSS:* its Chromium draws an Enyo button's plain border when only `-webkit-border-image`
+      is switched off (add `border:none`), and places an absolutely positioned child of a
+      `-webkit-box` at the row start, not after the previous sibling (give it an explicit `left`).
+    - Install: `adb push` the ipk, then `luna-send luna://com.webos.appInstallService/install`
+      (keep the subscription open until it reports installed).
 
 ## How to build / install / test
 
@@ -71,7 +102,8 @@ do a Luna restart or reboot.
 |------|-------|
 | Login (brokered) | `source/views/login.js`, `source/api/api.js`, `source/views/splash.js` |
 | Box REST API | `source/api/api.js`, `source/api/api_result_parser.js` |
-| Upload / download | `source/utils/downloader.js`, `source/tasks/{download,upload}_manager.js` |
+| Upload / download | `source/utils/downloader.js`, `source/tasks/{download,upload}_manager.js` (multi-file download queue: `queueDownloads`) |
+| Pane layout (any screen size) | `source/controls/column_pane.js`, `source/views/folder_list_cont.js`, `source/views/search_browser.js` |
 | Node service | `app/com.box.webos.service/*CommandAssistant.js` (+ `services.json`, `sources.json`, `globals.js`) |
 | Notifications | `source/Dashboard.js`, `dashboard-window/`, the managers above |
 | The OAuth broker (server) | a **separate** project/deploy (oauth.wosa.link) — not in this repo |

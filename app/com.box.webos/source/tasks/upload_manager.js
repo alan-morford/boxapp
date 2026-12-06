@@ -139,11 +139,11 @@ enyo.kind ({
 		this.currentUploadingIndex = 0;
 		var str = "Uploading  " +this.uploadFileArrayObj[this.currentUploadingIndex].fileName;
 
-		enyo.windows.addBannerMessage("Uploading…", "{}", "images/ic_status_upload.png");
+		enyo.windows.addBannerMessage("Uploading…", "{}", BoxNet.NOTIFY_BANNER_ICON);
 		var uploadingLayer = {
                 title: "Uploading...",
                 text: str,
-                icon: "images/ic_status_upload.png"
+                icon: BoxNet.NOTIFY_ICON
         };
         this.$.dashboard.setLayers([uploadingLayer]);
 		this.setFilePath(this.uploadFileArrayObj[this.currentUploadingIndex].localFilePath);
@@ -226,15 +226,15 @@ enyo.kind ({
 		if (flagSuccess) {
 			this._log('startUpload: Box-reported size=' + response.files[0].size);
 
-			enyo.windows.addBannerMessage("Uploaded", "{}", "images/ic_status_check.png");
+			enyo.windows.addBannerMessage("Uploaded", "{}", BoxNet.NOTIFY_BANNER_ICON);
 			var uploadedLayer = {
                 title: "Uploaded",
                 text:  "1 file Successfully Uploaded",
-               	icon: "images/ic_status_check.png"
+               	icon: BoxNet.NOTIFY_ICON
        		};
        		this.$.dashboard.setLayers([uploadedLayer]);
 		} else {
-			enyo.windows.addBannerMessage("Upload failed", "{}", "images/ic_status_upload.png");
+			enyo.windows.addBannerMessage("Upload failed", "{}", BoxNet.NOTIFY_BANNER_ICON);
 			this.$.dashboard.pop();
 		}
 

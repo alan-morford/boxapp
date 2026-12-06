@@ -5,6 +5,7 @@
 	{	
 		"name": "com.box.webos.service",
 		"description": "BoxNet Main Service",
+		"assistant": "BoxServiceAssistant",
 		"commands": [
 			{
 			"name": "GetDirList", 

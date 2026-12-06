@@ -5,12 +5,13 @@ enyo.kind ({
 	kind: enyo.HFlexBox,
 	
 	components: [
-		{ name: "slidingPane", kind: "SlidingPane", flex:1, layoutKind: 'HFlexLayout',		
+		// Static columns, like Preware 2 (see column_pane.js).
+		{ name: "slidingPane", kind: "BoxNet.Widgets.ColumnPane", flex:1, onCloseAfter: 'columns_onCloseAfter',
 		  components: [
 		  
 			// Root folder pane displays the search results...
 			{ name: "pane_0", index:0, layoutKind:"HFlexLayout", isFolderPane: true,
-			  className:"folderListPane", width: "335px", fixedWidth: true,
+			  className:"folderListPane",
 			  showing: false,
 			  components: [
 				{
@@ -41,8 +42,8 @@ enyo.kind ({
 	
 	// constants
 	statics: {
-		kMIN_FOLDER_PANE_SIZE:		335,
-		kMIN_FILE_PREV_PANE_SIZE:	704
+		kMIN_FOLDER_PANE_SIZE:		320,
+		kMIN_FILE_PREV_PANE_SIZE:	400
 	},
 	
 	published: {
@@ -111,8 +112,40 @@ enyo.kind ({
 	// search results root and re-run the search.
 	fileDeleted: function (inSender, inFileInfo) {
 		this.removePanesAt (1);
-		this.$.slidingPane.selectViewByIndex (0);
+		this.$.slidingPane.layoutColumns ();
 		this.getSearchList ().refreshList ();
+	},
+
+	// Back one pane (the back gesture, or a grabber on a phone).
+	// Returns true if there was a pane to close.
+	goBack: function () {
+		if (this.countPanes <= 1)
+			return false;
+		this.closePanesAfter (this.countPanes - 2);
+		return true;
+	},
+
+	// Close every pane after the one at inIndex, which becomes the active one.
+	closePanesAfter: function (inIndex) {
+		if (inIndex < 0 || inIndex >= this.countPanes - 1)
+			return;
+		var pane = this.getPane (inIndex);
+		this.removePanesAt (inIndex + 1);
+		this.$.slidingPane.layoutColumns ();
+		if (pane && pane.folderList)
+			pane.folderList.setSelectedIndex (-1);
+		this.updatePath ();
+	},
+
+	// a pane's grabber was tapped (see ColumnPane.grabberTappedIn)
+	columns_onCloseAfter: function (inSender, inIndex) {
+		this.closePanesAfter (inIndex);
+	},
+
+	// Back gesture: close the active pane, if there is one besides the
+	// search results.
+	handleBackGesture: function () {
+		return this.goBack ();
 	},
 	
 	// Returns the current path in the search browser...
@@ -137,14 +170,16 @@ enyo.kind ({
 
 	// Navigates to the root pane i.e. Search Results pane
 	navigateToRoot: function (inFolderId) {
-		this.$.slidingPane.selectViewByIndex (0);
+		this.removePanesAt (1);
+		this.$.slidingPane.layoutColumns ();
+		this.updatePath ();
 	},
 	
 	// Navigates to the folder pane for specified folder id.
 	navigateToFolder: function (inFolderId) {
 		var folderPane = this.getFolderPaneById (inFolderId);
 		if (folderPane) {
-			this.$.slidingPane.selectView (folderPane);
+			this.$.slidingPane.layoutColumns ();
 			
 			//Added to handle breadcrumb flaw
 			//Uncomment below snippet if search breadcrumb should be clickable
@@ -157,9 +192,7 @@ enyo.kind ({
 	// Navigates to the file preview pane by selecting it's parent folder.
 	navigateToFilePreview: function () {
 		// check if file preview pane actually exists.
-		if (this.$.filePreview != null) {
-			this.$.slidingPane.selectViewByIndex (this.countPanes - 2);
-		}
+		this.$.slidingPane.layoutColumns ();
 	},	
 
 	// Refreshes this view and all sub views
@@ -178,6 +211,7 @@ enyo.kind ({
 		
 		// Remove all folder / file preview panes.
 		this.removePanesAt (1);			
+		this.$.slidingPane.layoutColumns ();
 		// Update the search results for current search keyword...
 		this.$.searchList.refreshList ();
 	},
@@ -272,9 +306,7 @@ enyo.kind ({
 		
 		// apply additional attributes here...
 		paneConfig.name = 'pane_' + this.countPanes;
-		paneConfig.fixedWidth = true;
-		// paneConfig.width = '700px';
-		//paneConfig.minWidth = '300px';
+		paneConfig.index = this.countPanes;
 		
 		// create a new pane from config inside the sliding pane...
 		var pane = this.$.slidingPane.createComponent ( paneConfig, { owner:this } );
@@ -302,32 +334,11 @@ enyo.kind ({
 		// render the new pane
 		pane.render();
 		
-		// send resize message to the sliding view so that it 
-		// can correctly resize its sub views...
-		this.$.slidingPane.resized ();
-		
 		this.countPanes++;		
-		
-		if (paneConfig.isFilePreviewPane) {
-			// selecting the parent view will slide it to the far left..
-			// do this only if required...
-			var o = enyo.getWindowOrientation ();
-			if (o == 'up' || o == 'down') {
-				// select parent folder pane
-				if (this.$.slidingPane.getViewIndex () != this.countPanes - 2)
-					this.$.slidingPane.selectViewByIndex (this.countPanes - 2);
-			} else {
-				// select file preview pane
-				if (this.$.slidingPane.getViewIndex () != this.countPanes - 1)
-					this.$.slidingPane.selectViewByIndex (this.countPanes - 1);
-			}			
-		} else {
-			// selecting the parent view will slide it to the far left..
-			// do this only if required...
-			if (this.$.slidingPane.getViewIndex () != this.countPanes - 2) {
-				this.$.slidingPane.selectViewByIndex (this.countPanes - 2);
-			}
-		}
+
+		// the new pane is the active one: show it, with as many of the
+		// panes before it as fit beside it.
+		this.$.slidingPane.layoutColumns ();
 	},
 	
 	// adds a folder preview pane in the sliding pane...
@@ -339,9 +350,7 @@ enyo.kind ({
 			folderId:		folderId,
 			folderName:		folderName,
 			// pane config...
-			kind:			enyo.SlidingView,
 		    layoutKind:		"HFlexLayout",
-			width:			BoxNet.Widgets.SearchBrowser.kMIN_FOLDER_PANE_SIZE + 'px',
 			className:		"folderListPane",
 			components: [{
 				kind:			"BoxNet.Widgets.FolderList", 
@@ -365,10 +374,9 @@ enyo.kind ({
 			// params to createPane..
 			isFilePreviewPane:	true,
 			// pane config...
-			kind:			enyo.SlidingView,
 			layoutKind:		"HFlexLayout", 
-			width:			BoxNet.Widgets.SearchBrowser.kMIN_FILE_PREV_PANE_SIZE + 'px',
 			className:		"filePreviewPane",
+			columnMinWidth:	BoxNet.Widgets.SearchBrowser.kMIN_FILE_PREV_PANE_SIZE,
 			components:[
 				{
 				kind:		"BoxNet.Widgets.FileView",

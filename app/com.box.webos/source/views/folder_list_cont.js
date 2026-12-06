@@ -5,12 +5,15 @@ enyo.kind ({
 	kind: enyo.HFlexBox,
 	
 	components: [
-		{ name: "slidingPane", kind: "SlidingPane", flex:1, onSlideComplete:'slidingPane_onSlideComplete',
+		// Static columns, like Preware 2 (see column_pane.js): All Files,
+		// then each opened folder, then the file preview — as many as fit
+		// side by side, or one at a time on a phone.
+		{ name: "slidingPane", kind: "BoxNet.Widgets.ColumnPane", flex:1, onCloseAfter: 'columns_onCloseAfter',
 		  components: [
-		  
+
 			 // Root folder pane that loads folder contents for rootFolderId...
-			{ name: "pane_0", index:0, layoutKind:"HFlexLayout", isFolderPane:true, 
-			  className:"folderListPane", width:'335px', fixedWidth: true,
+			{ name: "pane_0", index:0, layoutKind:"HFlexLayout", isFolderPane:true,
+			  className:"folderListPane",
 			  components: [
 				{
 				name:				"folderList_0", 
@@ -25,18 +28,12 @@ enyo.kind ({
 			]},
 			
 			
-			//Code added by Rakesh
-			//To handle tour view feature
-			{ name: "tourPane", layoutKind:"HFlexLayout",
-			  flex:1,
-			  components:[{
-			  	kind:"BoxNet.Widgets.TourView",
-			  	//kind:"BoxNet.Widgets.TourView_ImageView",
-				name:"tourView", 
-				flex:1
-				}]
+			// Placeholder right of All Files until something is opened
+			// (wide screens only). Was a "tour" WebView of a dead page.
+			{ name: "tourPane", layoutKind:"HFlexLayout", columnOptional: true,
+			  components:[{ kind:"BoxNet.Widgets.EmptyPane", flex:1 }]
 			}
-				
+
 		]},
 		
 		{ name: 'dlgBox', kind: BoxNet.Widgets.MsgBoxDialog },
@@ -49,8 +46,8 @@ enyo.kind ({
 	
 	// constants
 	statics: {
-		kMIN_FOLDER_PANE_SIZE:		335,
-		kMIN_FILE_PREV_PANE_SIZE:	704
+		kMIN_FOLDER_PANE_SIZE:		320,
+		kMIN_FILE_PREV_PANE_SIZE:	400
 	},
 	
 	published: {
@@ -81,8 +78,38 @@ enyo.kind ({
 		if (!folderPane) return;
 
 		this.removePanesAt (folderPane.index + 1);
-		this.$.slidingPane.selectView (folderPane);
+		if (folderPane.index == 0) this.addTourViewPane ();
+		this.$.slidingPane.layoutColumns ();
+		folderPane.folderList.setSelectedIndex (-1);
 		folderPane.folderList.refreshList ();
+		this.updatePath ();
+	},
+
+	// Back one pane (the back gesture, or a grabber on a phone).
+	// Returns true if there was a pane to close.
+	goBack: function () {
+		if (this.countPanes <= 1)
+			return false;
+		this.closePanesAfter (this.countPanes - 2);
+		return true;
+	},
+
+	// Close every pane after the one at inIndex, which becomes the active one.
+	closePanesAfter: function (inIndex) {
+		if (inIndex < 0 || inIndex >= this.countPanes - 1)
+			return;
+		var pane = this.getPane (inIndex);
+		this.removePanesAt (inIndex + 1);
+		if (this.countPanes == 1) this.addTourViewPane ();
+		this.$.slidingPane.layoutColumns ();
+		if (pane && pane.folderList)
+			pane.folderList.setSelectedIndex (-1);
+		this.updatePath ();
+	},
+
+	// a pane's grabber was tapped (see ColumnPane.grabberTappedIn)
+	columns_onCloseAfter: function (inSender, inIndex) {
+		this.closePanesAfter (inIndex);
 	},
 	
 	constructor: function () {
@@ -118,10 +145,7 @@ enyo.kind ({
 		// Update the root folder...
 		rootFolderList.setFolderId (this.rootFolderInfo.id);
 		rootFolderList.setEventTarget (this);
-		
-		this.slidingPane_onSlideComplete (this.$.slidingPane);
-		
-	},	
+	},
 	
 	
 	
@@ -148,41 +172,29 @@ enyo.kind ({
 		return this.fileName;
 	},
 	
-	// Navigates to the file preview pane by selecting its parent folder.
+	// The file preview is always the last (active) pane, so it is already
+	// on screen whenever it exists.
 	navigateToFilePreview: function () {
-		// check if file preview pane actually exists.
-		if (this.$.filePreview != null) {
-			this.$.slidingPane.selectViewByIndex (this.countPanes - 1);
-		}
+		this.$.slidingPane.layoutColumns ();
 	},
-	
+
 	// Navigates to the folder pane for specified folder id.
 	navigateToFolder: function (inFolderId) {
 		var folderPane = this.getFolderPaneById (inFolderId);
 		if (folderPane) {
-			
+
 			//Added to handle breadcrumb flaw
 			this.removePanesAt (folderPane.index+1);
-			
+
 			if (inFolderId == 0){
-				this.$.slidingPane.selectView (folderPane);
-				folderPane.folderList.setSelectedIndex(-1);
-				//Code added by Rakesh
-				//To handle tour view feature
-				
-				if(this.$.tourPane){
-				}else{
-					this.addTourViewPane();
-				}
-			}else{
-				
-				this.$.slidingPane.selectViewByIndex (folderPane.index - 1);
-				folderPane.folderList.setSelectedIndex(-1);
+				this.addTourViewPane();
 			}
-				
+			folderPane.folderList.setSelectedIndex(-1);
+			this.$.slidingPane.layoutColumns ();
+
 			this.updatePath();
 		}
-		
+
 	},
 
 	// Refreshes this view and all sub views
@@ -203,15 +215,14 @@ enyo.kind ({
 		// Remove all panes except the root pane and refresh the root pane
 		this.removePanesAt (1);
 		this.$.folderList_0.refreshList ();
-		
-		//Code added by Rakesh
-		//To handle tour view feature
-		
-		if(this.$.tourPane){
-		}else{
-			this.addTourViewPane();
-		}
-		
+
+		this.addTourViewPane();
+		this.$.slidingPane.layoutColumns ();
+	},
+
+	// Back gesture: close the active pane, if there is one besides All Files.
+	handleBackGesture: function () {
+		return this.goBack ();
 	},
 	
 	// @protected methods
@@ -287,23 +298,11 @@ enyo.kind ({
 	
 	// creates and adds a new pane inside the sliding pane...
 	createPane: function (paneConfig) {
-		/*var lastPane = this.getPane (this.countPanes-1);
-		lastPane.applyStyle ('-webkit-box-flex', null);
-		lastPane.setFixedWidth (true);
-		lastPane.applyStyle ('width', '335px');
-		var paneClient = lastPane.node.childNodes[1];*/
-
-		//////////////////
-
 		// apply additional attributes here...
 		paneConfig.name = 'pane_' + this.countPanes;
-		paneConfig.fixedWidth = true;
-		// paneConfig.dragAnywhere = false;
-		// paneConfig.width = '335px';
-		// paneConfig.minWidth = '335px';
-		// paneConfig.flex = 1;
+		paneConfig.index = this.countPanes;
 
-	    // create a new pane from config inside the sliding pane...
+	    // create a new pane from config inside the column pane...
 		var pane = this.$.slidingPane.createComponent ( paneConfig, { owner:this } );
 		this.filePreviewPane = pane;		
 		pane.render();				
@@ -326,34 +325,12 @@ enyo.kind ({
 			// set file object to the file preview pane...
 			pane.filePreview.setFileInfo (paneConfig.fileInfo)			
 		}		
-				
-		// send resize message to the sliding view so that it 
-		// can correctly resize its sub views...
-		this.$.slidingPane.resized ();		
 						
 		this.countPanes++;
-		
-		if (paneConfig.isFilePreviewPane) {
-			// selecting the parent view will slide it to the far left..
-			// do this only if required...
-			var o = enyo.getWindowOrientation ();
-			if (o == 'up' || o == 'down') {
-				// select parent folder pane
-				if (this.$.slidingPane.getViewIndex () != this.countPanes - 2)
-					this.$.slidingPane.selectViewByIndex (this.countPanes - 2);
-			} else {
-				// select file preview pane
-				if (this.$.slidingPane.getViewIndex () != this.countPanes - 1)
-					this.$.slidingPane.selectViewByIndex (this.countPanes - 1);
-			}			
-		} else {
-			// selecting the parent view will slide it to the far left..
-			// do this only if required...
-			if (this.$.slidingPane.getViewIndex () != this.countPanes - 2)
-				this.$.slidingPane.selectViewByIndex (this.countPanes - 2);
-			else
-				this.slidingPane_onSlideComplete (this.$.slidingPane);
-		}
+
+		// the new pane is the active one: show it, with as many of the
+		// panes before it as fit beside it.
+		this.$.slidingPane.layoutColumns ();
 	},
 	
 	// adds a folder preview pane in the sliding pane...
@@ -364,9 +341,7 @@ enyo.kind ({
 			folderId:		folderId,
 			folderName:		folderName,
 			// pane config...
-			kind:			enyo.SlidingView,
 		    layoutKind:		"HFlexLayout",
-			width:			BoxNet.Widgets.FileBrowser.kMIN_FOLDER_PANE_SIZE + 'px',
 			className:		"folderListPane",
 			components: [{
 				kind:			"BoxNet.Widgets.FolderList", 
@@ -390,10 +365,9 @@ enyo.kind ({
 			isFilePreviewPane:	true,
 			fileInfo:			fileInfo,
 			// pane config...
-			kind:			enyo.SlidingView,
 			layoutKind:		"HFlexLayout", 
-			width:			BoxNet.Widgets.FileBrowser.kMIN_FILE_PREV_PANE_SIZE + 'px',
 			className:		"filePreviewPane",
+			columnMinWidth:	BoxNet.Widgets.FileBrowser.kMIN_FILE_PREV_PANE_SIZE,
 			components:[
 				{ 
 				kind:		"BoxNet.Widgets.FileView",
@@ -411,44 +385,19 @@ enyo.kind ({
 		this.createPane (filePrevPaneConfig);
 	},
 	
-	// adds a tour view pane in the sliding pane...
-	//Code added by Rakesh
-	//To handle tour view feature
-	
+	// Adds the placeholder pane right of All Files (once).
 	addTourViewPane: function () {
-		var tourViewPaneConfig = {
-			// params to createPane..
-			// pane config...
-			 name: "tourPane", layoutKind:"HFlexLayout",
-			  flex:1,
-			  components:[{
-			  		kind:"BoxNet.Widgets.TourView",
-			  		//kind:"BoxNet.Widgets.TourView_ImageView",
-					name:"tourView", 
-					flex:1
-				}]
-				
-	};		
-		var pane = this.$.slidingPane.createComponent ( tourViewPaneConfig, { owner:this } );		
-		pane.render();			// create it...
-		//this.createPane (tourViewPaneConfig);
+		if (this.$.tourPane)
+			return;
+		var pane = this.$.slidingPane.createComponent ({
+			name: "tourPane", layoutKind:"HFlexLayout", columnOptional: true,
+			components:[{ kind:"BoxNet.Widgets.EmptyPane", flex:1 }]
+		}, { owner:this } );
+		pane.render();
 	},
-	
-	
-	
-	
 	
 	////////////////////////////////////////////////////////////////////////////////////
 	// event handlers
-
-	slidingPane_onSlideComplete: function (inSender) {
-		/*if (inSender.getView().index >= this.countPanes - 2) {
-			if (inSender.getView().index == this.countPanes - 1)
-				alert ('large width');
-			else
-				alert ('min width');
-		}*/
-	},
 	
 	// FolderList events...
 	folderList_onSelectFolder: function (inSender, inFolderIndex) {

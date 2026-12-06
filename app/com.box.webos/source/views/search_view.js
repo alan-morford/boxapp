@@ -257,6 +257,16 @@ enyo.kind({
 	
 	openAppMenuHandler: function() {
 		this.$.s_appMenu.open ();
+	},
+
+	// Back gesture: close the active pane, else go back to the previous
+	// search (or to the file browser), like the header's back button.
+	handleBackGesture: function () {
+		var sb = this.getCurrentSearchBrowser ();
+		if (sb && sb.handleBackGesture ())
+			return true;
+		this.header_onPrevious ();
+		return true;
 	},	
 	closeAppMenuHandler: function () {
 		this.$.s_appMenu.close ();  

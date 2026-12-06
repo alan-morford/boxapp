@@ -21,8 +21,11 @@ enyo.depends (
 	"source/tasks/upload_manager.js",
 	"source/tasks/dashboard_sample.js",
 		
+	"source/lib/qrcode.js",
+
 	"source/controls/search_input.js",
 	"source/controls/thumb_scroller.js",
+	"source/controls/column_pane.js",
 
 	"source/dialogs/create_folder_dlg.js",
 	"source/dialogs/upload_file_dlg.js",

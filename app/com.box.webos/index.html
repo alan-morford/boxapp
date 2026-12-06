@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-	<title>Box</title>	
+	<title>Box</title>
+	<!-- Without this, webOS 2.x phones (Pre3) size the window for the 480px-tall
+	     Pre/Pre2 screen and leave a black bar below the app. -->
+	<meta name="viewport" content="height=device-height, user-scalable=no"/>	
 	<script type="text/javascript" src="/usr/palm/frameworks/enyo/1.0/framework/enyo.js"></script>
 </head>
 <body>

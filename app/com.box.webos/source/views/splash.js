@@ -8,7 +8,8 @@ enyo.kind({
 		  kind: "ApplicationEvents",
 		  onOpenAppMenu:         'openAppMenuHandler',
 		  onCloseAppMenu:        'closeAppMenuHandler',
-		  onWindowRotated:       'windowRotatedHandler'
+		  onWindowRotated:       'windowRotatedHandler',
+		  onBack:                'backGestureHandler'
 		},
 
 		{ kind: "PalmService",
@@ -381,6 +382,17 @@ enyo.kind({
 
 	windowRotatedHandler: function () {
 		BoxNet.applyOrientationClass();
+	},
+
+	// Back gesture (phones / LuneOS) or ESC: let the page close its active
+	// pane. Only when it did is the gesture consumed — otherwise webOS
+	// handles it as usual (minimizes the card).
+	backGestureHandler: function (inSender, inEvent) {
+		var page = this.activePage;
+		if (page && page.handleBackGesture && page.handleBackGesture()) {
+			if (inEvent && inEvent.preventDefault) inEvent.preventDefault();
+			return true;
+		}
 	},
 
 	// ── REST API callbacks ────────────────────────────────────────

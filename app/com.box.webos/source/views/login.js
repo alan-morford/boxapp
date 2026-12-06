@@ -20,7 +20,6 @@ enyo.kind({
 	name:       'BoxNet.Widgets.LoginForm',
 	kind:       'Control',
 	className:  'loginForm',
-	layoutKind: 'VFlexLayout',
 
 	published: { eventTarget: null },
 
@@ -31,14 +30,13 @@ enyo.kind({
 	},
 
 	components: [
-		{ content: 'Log in to your account', className: 'loginHeaderLabel' },
-
 		// ── Step 1: the Log In button ─────────────────────────────────────────
-		{ name: 'startPanel', kind: 'Control', layoutKind: 'VFlexLayout',
+		{ name: 'startPanel', kind: 'Control', className: 'loginCard',
 		  components: [
-			{ name: 'startPrompt', kind: 'Control',
-			  content: 'Tap Log In, then finish signing in on a phone or computer.',
-			  style: 'color:#fff;font-size:14px;text-align:center;padding:16px 12px;' },
+			{ content: 'Log in to Box', className: 'loginCardTitle' },
+			{ name: 'startPrompt', kind: 'Control', className: 'loginCardText',
+			  content: 'Tap Log In, then finish signing in on a phone or computer. ' +
+			           'Your password is never entered on this device.' },
 			{ kind: 'HFlexBox', pack: 'center', components: [
 				{ name: 'submitButton', kind: 'Button', className: 'loginSubmitBtn',
 				  caption: 'Log In', onclick: 'submitButton_Tapped' }
@@ -48,29 +46,29 @@ enyo.kind({
 		},
 
 		// ── Step 2: the "enter this code" panel (shown after we get a code) ────
-		{ name: 'codePanel', kind: 'Control', showing: false,
-		  layoutKind: 'VFlexLayout',
-		  style: 'padding:12px;text-align:center;', components: [
-			{ content: 'On modern device, go to this address:',
-			  style: 'font-size:14px;color:#fff;padding:4px;' },
-			{ name: 'codeUrl', content: '', allowHtml: false,
-			  style: 'font-size:18px;font-weight:bold;color:#0061d5;' +
-			         'padding:2px 0 14px;word-break:break-all;' },
-			{ content: 'Then enter this code:',
-			  style: 'font-size:14px;color:#fff;' },
-			{ name: 'codeValue', content: '', allowHtml: false,
-			  style: 'font-size:38px;font-weight:bold;letter-spacing:6px;' +
-			         'padding:6px 0 10px;font-family:monospace;' },
-			{ name: 'codeSpinner', kind: 'Spinner', showing: true,
-			  style: 'margin:0 auto 10px;' },
+		{ name: 'codePanel', kind: 'Control', className: 'loginCard', showing: false,
+		  components: [
+			{ content: 'On a phone or computer, go to:', className: 'loginCardText' },
+			{ name: 'codeUrl', content: '', allowHtml: false, className: 'loginCodeUrl' },
+			// QR code beside the code; stacked on a narrow screen (CSS)
+			{ name: 'codeRow', className: 'loginCodeRow', components: [
+				{ name: 'codeQrBox', className: 'loginCodeQrBox', components: [
+					{ name: 'codeQr', kind: 'Image', className: 'loginCodeQr' },
+					{ content: 'Scan with a phone camera', className: 'loginCodeQrCaption' }
+				]},
+				{ className: 'loginCodeValueBox', components: [
+					{ content: 'Then enter this code:', className: 'loginCardText' },
+					{ name: 'codeValue', content: '', allowHtml: false, className: 'loginCodeValue' }
+				]}
+			]},
+			{ name: 'codeSpinner', kind: 'Spinner', showing: true, className: 'loginCodeSpinner' },
 			{ name: 'codeStatus', content: 'Waiting for you to finish signing in…',
-			  style: 'font-size:13px;color:#888;padding-bottom:8px;' },
+			  className: 'loginCodeStatus' },
 			{ kind: 'HFlexBox', pack: 'center', components: [
 				{ name: 'checkNowBtn', kind: 'Button', caption: "I've signed in",
-				  onclick: 'checkNowTapped', className: 'enyo-button-light',
-				  style: 'margin-right:8px;' },
+				  onclick: 'checkNowTapped', className: 'enyo-button-light loginCodeBtn' },
 				{ name: 'cancelBtn', kind: 'Button', caption: 'Cancel',
-				  onclick: 'cancelTapped', className: 'enyo-button-light' }
+				  onclick: 'cancelTapped', className: 'enyo-button-light loginCodeBtn' }
 			]}
 		  ]
 		},
@@ -135,11 +133,31 @@ enyo.kind({
 		this.$.codeUrl.setContent(json.useUrl);
 		this.$.codeValue.setContent(json.code);
 		this.$.codeStatus.setContent('Waiting for you to finish signing in…');
+		this._showQrCode(json.useUrl, json.code);
 
 		this.$.startPanel.hide();
 		this.$.codePanel.show();
 		this.log('code shown: ' + json.code + ' @ ' + json.useUrl);
 		this._startPolling();
+	},
+
+	// QR code of the sign-in address, for a phone's camera (same library
+	// and approach as AuctionMate Pro's Connect screen). The code rides along
+	// as ?code= so the broker page can fill it in; the page ignores it if it
+	// doesn't, and the code is shown next to the QR either way.
+	_showQrCode: function (useUrl, code) {
+		try {
+			var url = useUrl + (useUrl.indexOf('?') >= 0 ? '&' : '?') +
+			          'code=' + encodeURIComponent(code);
+			var qr = qrcode(0, 'M');
+			qr.addData(url);
+			qr.make();
+			this.$.codeQr.setSrc(qr.createDataURL(4, 16));
+			this.$.codeQrBox.show();
+		} catch (e) {
+			this.warn('QR code failed: ' + e);
+			this.$.codeQrBox.hide();
+		}
 	},
 
 	_startPolling: function () {

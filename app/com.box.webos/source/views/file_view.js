@@ -13,7 +13,8 @@ enyo.kind ({
 		
 		{ name:'toolbar', kind: "Toolbar", layoutKind:"HFlexLayout", showing: true,
 		  components: [
-			{ kind: "GrabButton", className: "folderListGrabBtn" },
+			// Grabber, like Preware 2's: tap to close this preview (back to its folder).
+			{ name:'grabButton', className: "enyo-grabbutton", onclick:"toolButton_onTap" },
 			{ name:'downloadButton', className: "filePreviewToolBarDwnldBtn", onclick:"toolButton_onTap" },
 			{ name:'uploadButton', className: "folderListUploadBtn", onclick:"toolButton_onTap" },
 			{ name:'shareButton', className: "folderListShareBtn", onclick:"toolButton_onTap" },
@@ -67,7 +68,9 @@ enyo.kind ({
 	},
 	
 	toolButton_onTap: function (inSender) {
-		if (inSender == this.$.downloadButton)
+		if (inSender == this.$.grabButton)
+			BoxNet.Widgets.ColumnPane.grabberTapped (this);
+		else if (inSender == this.$.downloadButton)
 			this.$.filePreview.downloadFile ();
 		else if (inSender == this.$.shareButton)
 			this.$.filePreview.shareFile ();

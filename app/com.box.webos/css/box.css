@@ -1,14 +1,10 @@
 /* Login Page styling*/
 
+/* Fills the window at any size; the gradient matches the old 1024x743
+   home-Bg.png, whose logo is now images/login_logo.png (home_page.js). */
 .boxnet   .homePage {
-	background: url(../images/home-Bg.png) 0px 0 no-repeat;
-	background-color: black;
-	//background-position-y:0;
-
-	
-	//width:1024px;
-	//height:743px;
-	//border:solid 1px red;
+	position:absolute; top:0; left:0; right:0; bottom:0;
+	background: #4f97cc -webkit-gradient(linear, 0% 0%, 0% 100%, from(#5ba8dc), to(#3479a8));
 }
 
 
@@ -80,30 +76,22 @@ position:absolute; left: 520px; top:150px;
 	margin:10px 10px 10px 22px;
 }
 .boxnet   .loginSubmitBtn{
-background: url(../images/button_login1.png)  no-repeat; 
-	background-color:none!important;
-    width: 324px;
-	height:47px;
-	padding:11px 0 0px 0px;
+	-webkit-border-image:none !important;
+	border:none !important;
+	background:#0061d5 !important;
+	-webkit-border-radius:8px;
+	width:240px;
+	max-width:100%;
+	height:46px;
+	line-height:46px;
+	padding:0 !important;
+	margin:10px 0 4px 0;
 	font-size:18px;
 	font-weight:bold;
-    color:#114368;
-    text-shadow:#cceaff 0 1px 0;
-	display:block;
-	
-	
-	-webkit-border-image:none !important;
-	margin:0px 17px 0px 16px;
-	// -webkit-box-shadow: #164062 0px 1px 4px;
-
-
+	color:#ffffff;
+	text-align:center;
 }
-.loginSubmitBtn:active
-{
-background: url(../images/button_login_pressed1.png) -2px -2px no-repeat; 
-color:#ffffff;
-text-shadow:#114368 0 1px 0;
-}
+.boxnet   .loginSubmitBtn:active{ background:#004aa3 !important; }
 .boxnet   .registrationBtn{
 	background: url(../images/button_create.png) -2px -2px no-repeat; 
 	background-color:none!important;
@@ -172,7 +160,6 @@ margin:12px 0px 0px 20px;
 	width:356px;
 }
 .boxnet   .registrationForm,
-.boxnet   .loginForm,
 .boxnet   .loginFormsPane{
 	background:none!important;	
 	
@@ -185,12 +172,51 @@ margin:12px 0px 0px 20px;
 	overflow:hidden;
 	width:356px;
 }
-.boxnet   .loginForm{
-	background: url(../images/login_tab_login.png) 0px -47px!important;	
-	height:228px;
-	overflow:hidden;
-	width:356px;
+/* Login (home_page.js / login.js): logo above a white card, centered on
+   the screen at any size, like AuctionMate Pro's connect screen. */
+.homePageCenter{
+	display:-webkit-box;
+	-webkit-box-orient:vertical;
+	-webkit-box-pack:center;
+	-webkit-box-align:center;
+	-webkit-box-sizing:border-box;
+	padding:16px 0;
 }
+.homePageLogo{ width:150px; margin:0 0 20px 0; }
+.boxnet   .loginForm{
+	width:92%;
+	max-width:480px;
+}
+.loginCard{
+	background:#ffffff;
+	-webkit-border-radius:10px;
+	-webkit-box-shadow:rgba(0,0,0,0.35) 0 2px 10px;
+	padding:20px 22px;
+	text-align:center;
+	color:#222222;
+}
+.loginCardTitle{ font-size:22px; font-weight:bold; color:#0061d5; padding-bottom:8px; }
+.loginCardText{ font-size:15px; color:#555555; padding:2px 0 8px 0; }
+.loginCodeUrl{ font-size:20px; font-weight:bold; color:#0061d5; word-break:break-all; padding:0 0 12px 0; }
+.loginCodeRow{
+	display:-webkit-box;
+	-webkit-box-orient:horizontal;
+	-webkit-box-pack:center;
+	-webkit-box-align:center;
+	padding-bottom:6px;
+}
+.loginCodeQrBox{ margin-right:22px; }
+.loginCodeQr{ display:block; width:148px; height:148px; margin:0 auto; }
+.loginCodeQrCaption{ font-size:12px; color:#888888; }
+.loginCodeValue{ font-size:38px; font-weight:bold; letter-spacing:6px; font-family:monospace; padding:4px 0; }
+.loginCodeSpinner{ margin:6px auto 0 auto; }
+.loginCodeStatus{ font-size:13px; color:#888888; padding:4px 0 8px 0; }
+.loginCodeBtn{ margin:0 4px; }
+/* phone (home_page.js centerContent): QR code above the code, not beside it */
+.homePageNarrow .loginCodeRow{ -webkit-box-orient:vertical; }
+.homePageNarrow .loginCodeQrBox{ margin:0 0 8px 0; }
+.homePageNarrow .loginCard{ padding:16px 14px; }
+.homePageNarrow .homePageLogo{ width:120px; margin-bottom:14px; }
 .boxnet   .headerSearchBtn{
 	background: url(../images/ic_search1.png) 0 -5px no-repeat; 
 	background-color:none!important;
@@ -200,6 +226,7 @@ margin:12px 0px 0px 20px;
 	display:block;
 	text-indent:9999px;	
 	-webkit-border-image:none !important;
+	border:none !important;   /* else newer engines (LuneOS) draw the Enyo button's dark border */
 	margin: 15px 0px 0px 10px;
 		
 }
@@ -207,7 +234,6 @@ margin:12px 0px 0px 20px;
 
 }
 
-#mainView_header_breadCrumScroller{width:670px !important;}
 .headerSearchInput{padding-top:5px !important;margin:10px 2px 0 0 ;height:32px;}
 .headerSearchInput div{margin-top:-14px !important;}
 .headerSearchInput div div{margin-top:2px !important;}
@@ -258,9 +284,19 @@ margin:12px 0px 0px 20px;
 }
 
 
-.folderListPane{
-width:342px !important
-}
+/* Column layout (source/controls/column_pane.js): ColumnPane sets each
+   shown pane's left/width; hidden panes get .boxColumnHidden. */
+.boxColumnPane{ position:relative; overflow:hidden; }
+/* height:100% as well as top/bottom: this WebKit shrinks an absolutely
+   positioned -webkit-box to its content height otherwise. */
+.boxColumn{ position:absolute !important; top:0; bottom:0; height:100%; }
+.boxColumnHidden{ display:none !important; }
+.boxColumnDivider{ -webkit-box-sizing:border-box; border-left:1px solid #a9a9a9; }
+
+/* Placeholder right of All Files on a wide screen (EmptyPane). */
+.boxEmptyPane{ background:url(../images/grad2-bg.png) 0 -2px; }
+.boxEmptyPaneIcon{ width:72px; height:72px; opacity:0.55; }
+.boxEmptyPaneText{ font-size:16px; color:#8a8a8a; padding-top:10px; }
 
 .boxnet   .headerBreadCrum > div:first-child{
 padding: 0px 20px 0px 30px;
@@ -326,7 +362,14 @@ border-bottom:solid 1px #075282;
 	margin-left:-194px;
 	white-space:pre;
 
-}   
+}
+/* Explicit left = where old WebKit put the static position (the end of the
+   210px name column; the -194px margin then lands it under the name). Newer
+   engines (LuneOS's Chromium) put an absolute child of a -webkit-box at the
+   row start instead, which pushed this line off screen. +32px in select mode
+   for the checkbox. */
+.folderListVirtualCell .updated{ left:260px; }
+.boxSelectMode .folderListVirtualCell .updated{ left:292px; }   
 icon{height:50px;}
 
 .path{
@@ -371,7 +414,6 @@ font-family: 'Prelude Bold', 'Prelude Medium','Helvetica';
 font-size:28px;
 font-weight:bold;
 margin-bottom:6px;
-width:600px;
 word-wrap:break-word;
 
 }
@@ -420,14 +462,16 @@ margin-top:50px;
 .portrait #homePage_spinner{margin: 109px 0px 0px 520px;}
 .landscape #homePage_spinner{margin: 75px 0px 0 658px;}
 
-.folderListSpinner{position:absolute!important;top:280px;margin-left:48%;}
-.s_Spinner{position:absolute!important;top:48%;margin-left:52%;}
-.noFiles{position:absolute;top:280px;margin-left:37%;color:#444444;font-size:16px}
-.notConnectedLabel{position:absolute;top:280px;width:342px;text-align:center;color:#444444;font-size:16px}
+/* Spinners and empty-list labels: centered in their pane / the app at any
+   size (the old fixed top/left offsets only fit a 1024x768 TouchPad). */
+.folderListSpinner,
+.s_Spinner{position:absolute!important;top:50%;left:50%;margin:-16px 0 0 -16px;}
+.noFiles,
+.notConnectedLabel{position:absolute;top:50%;left:0;right:0;margin-top:-10px;text-align:center;color:#444444;font-size:16px}
 
 .folderListVirtualRepeater{teext-align:center}
 /*june 28th*/
-.filePreview_Spinner{position:absolute!important;top:48%;margin-left:-50%;}
+.filePreview_Spinner{position:absolute!important;top:50%;left:50%;margin:-16px 0 0 -16px;}
 
 
 
@@ -500,14 +544,32 @@ background:url(../images/ic_delete_press.png) no-repeat 0px -1px !important;
 -webkit-border-image:none !important;
 border:none !important;
 background:none !important;
+width:76px !important;
+height:38px !important;
+margin:10px 10px 0 10px;
+padding:0 !important;
+}
+/* The visible button is the toolbar button's inner client (Enyo ToolButton),
+   which has its own padding/line-height/border-image: give it a fixed height
+   with line-height to match, so "Cancel" sits in the middle both ways. */
+.boxnet   .folderListCancelSelectBtn .enyo-tool-button-client{
+-webkit-border-image:none !important;
+-webkit-box-sizing:border-box;
+border:1px solid #1c1c1c !important;
+-webkit-border-radius:6px;
+background:-webkit-gradient(linear, 0% 0%, 0% 100%, from(#5a5a5a), to(#3a3a3a));
+width:100%;
+height:36px;
+line-height:34px;
+min-height:0;
+margin:1px 0 0 0;
+padding:0 !important;
 color:#eeeeee;
 font-size:14px;
 text-align:center;
-width:70px !important;
-height:38px !important;
-line-height:38px;
-margin:10px 10px 0 10px;
-padding:0 !important;
+}
+.boxnet   .folderListCancelSelectBtn .enyo-tool-button-client.enyo-button-down{
+background:#2a2a2a;
 }
 
 /* Checkbox shown on each row in multi-select delete mode (folder_list.js
@@ -524,6 +586,8 @@ display:inline-block;
 width:32px;
 }
 
+/* Download button: preview toolbar, and folder list select mode */
+.boxnet   .folderListDownloadBtn,
 .boxnet   .filePreviewToolBarDwnldBtn{
 background:url(../images/ic_save.png) no-repeat 0px 0px !important;
 -webkit-border-image:none !important;
@@ -534,6 +598,7 @@ height:38px !important;
 
 }
 
+.folderListDownloadBtn:active,
 .filePreviewToolBarDwnldBtn:active{
 background:url(../images/ic_save_press.png) no-repeat 0px 0px !important;
 }
@@ -542,10 +607,18 @@ background:url(../images/ic_save_press.png) no-repeat 0px 0px !important;
 
 .highlighttext{background:none !important;color:white !important}
 
-.backButton{-webkit-border-image:none;background:url(../images/backbtn.png) 1px 0 no-repeat;width:44px;height:38px;margin:7px 0 0 10px}
+.backButton{-webkit-border-image:none;border:none !important;background:url(../images/backbtn.png) 1px 0 no-repeat;width:44px;height:38px;margin:7px 0 0 10px}
 .backButton:active{background:url(../images/ic_back_press.png)  no-repeat;}
 
 .searchStatus{padding:18px 15px 0 15px;color:#ffffff;font-size:18px} 
+/* phone-width headers (header.js / search_header.js updateNarrow) */
+.headerNarrow .headerSearchInput{ width:150px !important; }
+.searchView .headerNarrow .headerImage,
+.searchView .headerNarrow .headerBreadCrumScroller{ display:none !important; }
+.searchView .headerNarrow .searchStatus{
+	-webkit-box-flex:1; width:0; padding:18px 6px 0 10px; font-size:15px;
+	white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
 .searchStatusBread{padding:18px 15px 0 15px;margin-right:10px;color:#ffffff;font-size:16px;color:#98d4ff;background:url(../images/seperator.png)  no-repeat right;}
 
 
@@ -553,12 +626,12 @@ background:url(../images/ic_save_press.png) no-repeat 0px 0px !important;
 .sortByLabel{font-size:13px!important;color:#cccccc !important;text-shadow:#000000 0 -1px 0px;margin-right:5px;}
 
 
-.sortButton{font-size:14px;-webkit-border-image:none !important;color:#eeeeee;margin:0 5px;padding-left:17px !important;} 
+.sortButton{font-size:14px;-webkit-border-image:none !important;border:none !important;color:#eeeeee;margin:0 5px;padding-left:17px !important;} 
 
 
 
-.sortByToolbarActiveUp{font-size:14px;-webkit-border-image:none !important;color:#adcbe7 !important ;background:url(../images/arrowup.png) 0 -1px no-repeat;padding-left:17px !important;text-shadow:#000000 0 -1px 0px;margin:0 5px;}
-.sortByToolbarActiveDown{font-size:14px;-webkit-border-image:none !important;color:#adcbe7 !important;background:url(../images/arrowdown.png) 0 1px no-repeat;padding-left:17px !important;text-shadow:#000000 0 -1px 0px;margin:0 5px;}
+.sortByToolbarActiveUp{font-size:14px;-webkit-border-image:none !important;border:none !important;color:#adcbe7 !important ;background:url(../images/arrowup.png) 0 -1px no-repeat;padding-left:17px !important;text-shadow:#000000 0 -1px 0px;margin:0 5px;}
+.sortByToolbarActiveDown{font-size:14px;-webkit-border-image:none !important;border:none !important;color:#adcbe7 !important;background:url(../images/arrowdown.png) 0 1px no-repeat;padding-left:17px !important;text-shadow:#000000 0 -1px 0px;margin:0 5px;}
 
 
 #searchView_searchBrowser_filePreview_toolbar{
@@ -930,7 +1003,8 @@ width: 90%;font-size:16px !important;margin:-3px 0 0 10px}
  .shareLinkPopup .title{border-bottom:none !important;margin-bottom:10px !important;}
  .shareLinkPopup .controls{border-top:none !important;margin:0 !important;padding-top:0 !important;}
  
- .filePreviewFileInfoVerticalPane{text-align:center;margin-bottom:50px}
+ /* takes the pane's width (any size of pane), so long names wrap inside it */
+ .filePreviewFileInfoVerticalPane{text-align:center;margin-bottom:50px;-webkit-box-flex:1;padding:0 16px}
  
  .regInputDetails{background:url(../images/signup-inputs.png) no-repeat;margin: 8px 0px 8px 17px;height:120px;}
  
@@ -944,25 +1018,11 @@ position: relative;background:url();}
  	left:47%;
  }
  .loginSpinner{
- 	position: absolute;
- 	top:78%;
- 	left:46%;
+ 	margin:10px auto 0 auto;
  }
  
  /*  potrait css  */ 
  
-.boxnet .portrait .homePage {
-/* 	background: url(../images/home-bg-potrait.png) 0px 0 no-repeat; */
-	background: url(../images/bg-portrait-home.png) 0px 0 no-repeat;
-	background-color: black;
-	//background-position-y:0;
-
-	
-	width:768px;
-	/* height:999px; */
-	height:1024px;
-	//border:solid 1px red;
-}
 
 .no-results{
 	width:100%;
@@ -1028,13 +1088,10 @@ position:absolute; left: 392px; top:321px;
 
 
 
-.portrait .filePreviewPane{
-width:768px !important;
-}
+/* phone: no room for the big top margin above the file icon */
+.boxColumnPaneNarrow .filePreviewImagePane{ margin-top:10px !important; }
  
-.portrait .folderListSpinner , .noFiles{
-top:410px !important;
-} 
+
  
 
  
@@ -1252,3 +1309,32 @@ margin-bottom: 15px;}
 
 
 
+
+/* Popups/dialogs have fixed 400-600px widths sized for the TouchPad; on a
+   phone, keep them inside the screen. */
+.enyo-popup{ max-width:94%; }
+
+/* Grabber (Enyo's .enyo-grabbutton is absolutely positioned at the left of
+   the toolbar): keep the toolbar icons clear of it, centered in the rest. */
+.fileView .enyo-toolbar,
+.folderListToolBar.hasGrabber{ padding-left:46px !important; }
+
+/* Phone-size preview: smaller image so the name, details and Open File fit
+   (the pane also scrolls, see file_preview.js previewPane). */
+.boxColumnPaneNarrow .filePreviewImage{ max-width:270px; max-height:180px; }
+/* (pixels, not %: inside this WebKit's -webkit-box a % max-width resolves to 0) */
+/* Narrow toolbars: grabber + four 44px icons must fit in 320px. */
+.boxColumnPaneNarrow .enyo-toolbar .folderListUploadBtn,
+.boxColumnPaneNarrow .enyo-toolbar .folderListShareBtn,
+.boxColumnPaneNarrow .enyo-toolbar .folderListDeleteBtn,
+.boxColumnPaneNarrow .enyo-toolbar .folderListDownloadBtn,
+.boxColumnPaneNarrow .enyo-toolbar .filePreviewToolBarDwnldBtn{ margin-left:5px !important; margin-right:5px !important; }
+.boxColumnPaneNarrow .filePreviewFileName{ font-size:22px; }
+/* This WebKit's -webkit-box sizes the info block for unwrapped text (~50px
+   too tall on a phone), so lay it out as plain centered blocks there. */
+.boxColumnPaneNarrow .filePreviewFileInfoPane,
+.boxColumnPaneNarrow .filePreviewFileInfoVerticalPane{ display:block !important; text-align:center; }
+.boxColumnPaneNarrow .filePreviewFileInfoVerticalPane{ margin-bottom:14px; }  /* 50px on a tablet */
+/* shorter Open File button (84px -> 60px tall) */
+.boxColumnPaneNarrow .filePreviewOpenBtn{ padding:18px 15px 10px 114px !important; background-position:52px 7px; }
+.filePreviewBody{ padding-bottom:16px; }

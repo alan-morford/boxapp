@@ -103,6 +103,11 @@ enyo.kind({
 	
 	openAppMenuHandler: function() {
 		this.$.appMenu.open ();
+	},
+
+	// Back gesture: close the active pane (see splash.js backGestureHandler).
+	handleBackGesture: function () {
+		return this.$.folderListContainer.handleBackGesture ();
 	},	
 	closeAppMenuHandler: function () {
 		this.$.appMenu.close ();  

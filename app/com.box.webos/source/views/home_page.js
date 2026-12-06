@@ -1,76 +1,22 @@
-// login / registration forms
-enyo.kind ({
-	name: 'BoxNet.Widgets.LoginForms',
-	className :     "loginFormsPane",
-	kind: 'Control',
-	
-	components: [
-		{ kind: "TabGroup",className :"loginTabGroup", name:"formOptions", onChange:"formOptions_onChange", 			value:1,
-		  components:[
-			{ name:"registerOption", kind:"TabButton", className :"registerTabOption", label: "Sign Up" }, 
-			{ name:"loginOption", kind:"TabButton", className :"loginTabOption", label: "Log In" },
-		]},
-
-		{ kind: "Pane", className :"paneForLoginRegistration", transitionKind:"enyo.transitions.Simple",
-		  name:"container", 
-		  components: [
-			{ kind: "BoxNet.Widgets.RegistrationForm", name: "registrationForm" },
-			{ kind: "BoxNet.Widgets.LoginForm", name: "loginForm" }
-		]}		
-	],
-	
-	//* @public methods
-	
-	create: function () {
-		this.inherited (arguments);
-		this.$.container.selectViewByIndex (1);
-	},
-	
-	//* Returs the registration formm control.
-	getRegistrationForm: function () {
-		return this.$.registrationForm;
-	},
-		
-	//* Returns the login form control.
-	getLoginForm: function () {
-		return this.$.loginForm;
-	},
-	
-	reset: function () {
-		this.$.registrationForm.reset ();
-		this.$.loginForm.reset ();
-	},
-	
-	//* @protected methods
-	
-	//* Enables or disables the UI based on flag. 
-	enableUI: function (flag) {
-		this.$.registerOption.disabled = !flag;
-		this.$.loginOption.disabled = !flag;
-	},
-
-	//* Event handlers	
-	formOptions_onChange: function (inSender, inEvent) {
-		this.$.container.selectViewByIndex (inEvent);
-	}
-});
-
 // Home page screen
 enyo.kind ({
 	name: 'BoxNet.Widgets.HomePage',
 	kind: 'Control',
 	className: 'homePage',
+	// The login card is centered on the screen at any size, like AuctionMate
+	// Pro's connect screen: Box logo above a white card holding the login
+	// form. It scrolls if the screen is too short (phone held sideways).
+	// (The old layout was absolutely positioned for a 1024x768 TouchPad,
+	// with a video tile and a Sign Up tab for Box's long-gone v1 API.)
 	components: [
-		{ 
-		name:		"videoPreview",
-		kind:		"Control", 
-		className:	"videoPreview",
-		onclick:	"videoPreview_Tapped"
-		},
-		
-		{ name:		"forms",
-		  kind:		"BoxNet.Widgets.LoginForms",
-		},
+		{ name: "scroller", kind: "BasicScroller", className: "enyo-fit homePageScroller",
+		  horizontal: false, autoHorizontal: false,
+		  components: [
+			{ name: "centerBox", className: "homePageCenter", components: [
+				{ kind: "Image", src: "images/login_logo.png", className: "homePageLogo" },
+				{ name: "loginForm", kind: "BoxNet.Widgets.LoginForm" }
+			]}
+		]},
 		
 		{
 			name:		"appManagerSrvc",
@@ -98,20 +44,41 @@ enyo.kind ({
 		this.inherited (arguments);
 		
 		// sink events from the login form component
-		var loginForm = this.$.forms.getLoginForm();
+		var loginForm = this.$.loginForm;
 		loginForm.setEventTarget (this);
 		loginForm.onAuthenticationStart = 'loginForm_onAuthenticationStart';
 		loginForm.onLoginSuccess = 'loginForm_onLoginSuccess';
 		loginForm.onLoginFail = 'loginForm_onLoginFail';
 		
-		// sink event from registration form components
-		var regForm = this.$.forms.getRegistrationForm();
-		regForm.setEventTarget (this);
-		regForm.onRegistrationStart = 'registrationForm_onRegistrationStart';
-		regForm.onRegistrationSuccess = 'registrationForm_onRegistrationSuccess';
-		regForm.onRegistrationFail = 'registrationForm_onRegistrationFail';				
-		
 		this.$.helpDlg.setEventTarget (this);
+	},
+
+	rendered: function () {
+		this.inherited (arguments);
+		this.centerContent ();
+	},
+
+	resizeHandler: function () {
+		this.inherited (arguments);
+		this.centerContent ();
+	},
+
+	// Vertical centering inside the scroller: the content box is at least
+	// as tall as the scroller and centers its children (CSS -webkit-box).
+	// On a narrow screen (phone) the QR code goes above the code (CSS
+	// .homePageNarrow).
+	centerContent: function () {
+		var n = this.$.scroller.hasNode ();
+		var h = (n && n.clientHeight) || window.innerHeight;
+		var w = (n && n.clientWidth) || window.innerWidth;
+		this.$.centerBox.applyStyle ("min-height", h + "px");
+		this.addRemoveClass ("homePageNarrow", w < 480);
+	},
+
+	// openPage() calls this when the page is shown again (after logout).
+	refreshView: function () {
+		this.$.loginForm.reset ();
+		this.centerContent ();
 	},
 	
 	//* @protected methods
@@ -126,8 +93,7 @@ enyo.kind ({
 	
 	//* Enables or disables the UI based on flag.
 	enableUI: function (flag) {
-		this.$.forms.enableUI (flag);
-		this.$.videoPreview.disabled = !flag;
+		this.$.loginForm.enableUI (flag);
 	},
 	
 	upgradeUserAccountCall: function () {
@@ -208,13 +174,6 @@ BoxNet.Api.getCall(BoxNet.Api.upgrade(BoxNet.Globals.authToken,response.referrer
 		this.$.helpDlg.openAtCenter ();
 	},
 
-	videoPreview_Tapped: function () {
-		if (!this.$.videoPreview.disabled) {
-			var path = enyo.fetchAppRootPath() + BoxNet.OVERVIEW_VIDEO_URL;
-			BoxNet.getApplication().openFileUsingApp (path, BoxNet.VIDEO_APP_ID);			
-		}
-	},
-	
 	loginForm_onAuthenticationStart: function () {
 		this.enableUI (false);
 		//this.$.spinner.show();

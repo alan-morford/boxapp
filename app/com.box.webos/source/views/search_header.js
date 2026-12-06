@@ -72,6 +72,33 @@ enyo.kind({
 	create: function () {
 		this.inherited (arguments);
 	},
+
+	// Show the end of the path (the current folder/file); a path that fits
+	// starts at the left (scrolled back if a longer one was shown before).
+	scrollBreadcrumToEnd: function () {
+		var bounds = this.$.breadCrumScroller.getBoundaries ();
+		this.$.breadCrumScroller.scrollTo (0, bounds.right > 0 ? bounds.right : 0);
+	},
+
+	rendered: function () {
+		this.inherited (arguments);
+		this.updateNarrow ();
+	},
+
+	// narrower header (rotation, phone): keep the end of the path in view
+	resizeHandler: function () {
+		this.inherited (arguments);
+		this.updateNarrow ();
+		this.scrollBreadcrumToEnd ();
+	},
+
+	// phone-width header: CSS .headerNarrow makes room (smaller search box,
+	// and in the search header no logo/breadcrumb).
+	updateNarrow: function () {
+		var n = this.hasNode ();
+		var w = (n && n.clientWidth) || window.innerWidth;
+		this.addRemoveClass ("headerNarrow", w < 700);
+	},
 	
 	//To handle issue:4342 (added a parameter to setSearchKeyword function)
 	setSearchKeyword: function (inSearchKeyword,isBack) {
@@ -172,10 +199,7 @@ enyo.kind({
 		this.$.breadCrum.render ();
 		// this.$.breadCrumScroller.render ();
 		
-		var bounds = this.$.breadCrumScroller.getBoundaries ();
-		if (bounds.right > 0) {
-			this.$.breadCrumScroller.scrollTo (0, bounds.right);
-		}
+		this.scrollBreadcrumToEnd ();
 		
 		// update search status			
 		this.$.searchStatus.setClassName (searchStatusClass);

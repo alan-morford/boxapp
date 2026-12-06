@@ -2,9 +2,19 @@
  * constants.js
  */
 
-BoxNet.DOWNLOAD_PATH =			"/media/internal/downloads/boxnet/";
-// Scratch cache for auto-fetched preview thumbnails (separate from
-// DOWNLOAD_PATH, which mirrors the user's real saved/downloaded files).
+// Every download is saved straight into this one folder (no per-folder
+// subfolders). A file with the same name is replaced only after the user
+// agrees (see DownloadManager.findExisting and its callers).
+BoxNet.DOWNLOAD_PATH =			"/media/internal/downloads/box/";
+
+// Notification icons. NOTIFY_ICON (48x48, the Box app icon) fills the
+// dashboard entry's icon slot.
+BoxNet.NOTIFY_ICON =			"images/notify_box.png";
+// Banner and status-bar (minimized notification) icon: the blue Box tile at
+// 24x24. (The user preferred it over a white "box" wordmark glyph.)
+BoxNet.NOTIFY_BANNER_ICON =		"images/notify_box_small.png";
+// Scratch cache for auto-fetched preview thumbnails. Deliberately NOT under
+// DOWNLOAD_PATH: that folder holds only the user's own downloaded files.
 BoxNet.THUMBNAIL_CACHE_PATH =	"/media/internal/downloads/boxnet/.thumbnails/";
 BoxNet.SUPPORT_EMAIL_ID =		"webos-support@box.net";
 BoxNet.APP_REVIEW_URL =			"http://itunes.apple.com/us/app/box-net/id290853822?mt=8";

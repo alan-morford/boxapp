@@ -200,6 +200,8 @@ enyo.kind({
 		{ name: 'msgBox', kind: BoxNet.Widgets.MsgBoxDialog },
 		{ name: 'deleteConfirmDlg', kind: BoxNet.Widgets.ConfirmDialog,
 		  onConfirm: 'deleteConfirmDlg_onConfirm', onCancel: 'deleteConfirmDlg_onCancel' },
+		{ name: 'replaceConfirmDlg', kind: BoxNet.Widgets.ConfirmDialog,
+		  onConfirm: 'replaceConfirmDlg_onConfirm', onCancel: 'replaceConfirmDlg_onCancel' },
 		
 		// File picker... 
 		{ name:'filePicker', kind: "FilePicker", 
@@ -367,15 +369,20 @@ enyo.kind({
 		// Toolbar...
 		{ name:'toolbar', className: "folderListToolBar", kind: "Toolbar", layoutKind:"HFlexLayout",
 		   showing:false, components: [
-			{ kind: "GrabButton", className: "folderListGrabBtn" ,showing:false, name:"grabBtn" },
+			// Grabber, like Preware 2's: tap to close the panes right of this
+			// one (wide screen) or go back one pane (phone) — see
+			// ColumnPane.grabberTappedIn. Hidden on All Files (showGrabBtn:false).
+			{ name:"grabBtn", className: "enyo-grabbutton", showing:false, onclick: "grabBtn_onTap" },
 			{ name: "addButton", className: "folderListAddBtn", onclick: "doAdd" },
 			{ name: "uploadButton", className: "folderListUploadBtn", onclick: "doUpload" },
 			{ name: "shareButton", className: "folderListShareBtn", onclick: "doShare", showing:true },
-			// Multi-select delete: tap-and-hold a row to enter select mode
-			// (see folderList_itemHeld) — these two swap in for
+			// Multi-select: tap-and-hold a row to enter select mode
+			// (see folderList_itemHeld) — these swap in for
 			// add/upload/share while selecting.
 			{ name: "cancelSelectButton", className: "folderListCancelSelectBtn", content: "Cancel",
 			  onclick: "doCancelSelect", showing:false },
+			{ name: "downloadSelectedButton", className: "folderListDownloadBtn",
+			  onclick: "doDownloadSelected", showing:false },
 			{ name: "deleteButton", className: "folderListDeleteBtn",
 			  onclick: "doDeleteSelected", showing:false }
 		]}
@@ -474,6 +481,7 @@ enyo.kind({
 
 		this.$.createFolderDlg.setEventTarget (this);
 		this.$.deleteConfirmDlg.setEventTarget (this);
+		this.$.replaceConfirmDlg.setEventTarget (this);
 		//this.$.uploadFileDlg.setEventTarget (this);
 
 		// force property changes at creation.
@@ -498,6 +506,8 @@ enyo.kind({
 	//To handle issue of hiding grab button for all files folder pane
 	showGrabBtnChanged: function () {
 		this.showGrabBtn ? this.$.grabBtn.show () : this.$.grabBtn.hide();
+		// leave room for the grabber so it doesn't cover the first icon
+		this.$.toolbar.addRemoveClass ('hasGrabber', !!this.showGrabBtn);
 	},
 	
 	
@@ -689,17 +699,21 @@ enyo.kind({
 		this.$.uploadButton.hide ();
 		this.$.shareButton.hide ();
 		this.$.cancelSelectButton.show ();
+		this.$.downloadSelectedButton.show ();
 		this.$.deleteButton.show ();
 
+		this.$.folderList.addClass ('boxSelectMode');
 		this.$.folderList.render ();
 	},
 
 	exitSelectMode: function () {
 		console.log ('BoxNet: exitSelectMode');
 		this.selectMode = false;
+		this.$.folderList.removeClass ('boxSelectMode');
 		this.selectedItems = {};
 
 		this.$.cancelSelectButton.hide ();
+		this.$.downloadSelectedButton.hide ();
 		this.$.deleteButton.hide ();
 		if (this.showGrabBtn) this.$.grabBtn.show ();
 		this.$.addButton.show ();
@@ -741,6 +755,112 @@ enyo.kind({
 
 	doCancelSelect: function () {
 		this.exitSelectMode ();
+	},
+
+	grabBtn_onTap: function () {
+		BoxNet.Widgets.ColumnPane.grabberTapped (this);
+	},
+
+	// Download every checked file, one after another (see
+	// DownloadManager.queueDownloads), into BoxNet.DOWNLOAD_PATH like every
+	// other download — after asking, if any would replace a file already
+	// there. Folders can't be
+	// downloaded (only files), so they are skipped with a note.
+	doDownloadSelected: function () {
+		if (BoxNet.getApplication().isConnectionAvailable == null ||
+		    BoxNet.getApplication().isConnectionAvailable == false) {
+			this.$.msgBox.showMessage ({ message: BoxNet.localizedString('internet_Unavailable'),
+			                             title: "No Internet Connection" });
+			return;
+		}
+
+		var files = [], skippedFolders = 0;
+		for (var key in this.selectedItems) {
+			var item = this.selectedItems[key];
+			if (item.type != 'file') {
+				skippedFolders++;
+				continue;
+			}
+			var info = this.getFileInfoById (item.id);
+			if (!info) continue;
+			files.push ({
+				fileId:     info.id,
+				fileName:   info.name,
+				folderId:   info.parentId || this.folderId,
+				folderName: (this.folderData && this.folderData.name) || info.parentName || 'All Files',
+				fileSize:   info.size || null
+			});
+		}
+
+		if (files.length === 0) {
+			this.$.msgBox.showMessage ({ title: 'Download',
+				message: 'Only files can be downloaded. Select one or more files, not folders.' });
+			return;
+		}
+
+		console.log ('BoxNet: doDownloadSelected files=' + files.length + ' skippedFolders=' + skippedFolders);
+
+		// Everything is saved into one folder: if any of these names are
+		// already there, ask before replacing them.
+		var names = [];
+		for (var i = 0; i < files.length; i++) names.push (files[i].fileName);
+		BoxNet.Tasks.getDownloadManager ().findExisting (names, enyo.bind (this, function (inExisting) {
+			if (inExisting.length === 0) {
+				this.queueSelectedDownloads (files, skippedFolders);
+				return;
+			}
+			this._pendingDownload = { files: files, skippedFolders: skippedFolders };
+			var dir = BoxNet.DOWNLOAD_PATH.replace (/\/$/, '');
+			var message;
+			if (inExisting.length == 1) {
+				message = '"' + enyo.string.escapeHtml (inExisting[0]) + '" is already in ' + dir +
+				          '. Replace it?';
+			} else {
+				var shown = inExisting.slice (0, 5);
+				for (var j = 0; j < shown.length; j++) shown[j] = enyo.string.escapeHtml (shown[j]);
+				message = inExisting.length + ' of these files are already in ' + dir + ': ' +
+				          shown.join (', ') +
+				          (inExisting.length > 5 ? ' and ' + (inExisting.length - 5) + ' more' : '') +
+				          '. Replace them?';
+			}
+			this.$.replaceConfirmDlg.showConfirm ({
+				title: inExisting.length == 1 ? 'Replace file?' : 'Replace files?',
+				message: message,
+				confirmCaption: 'Replace'
+			});
+		}));
+	},
+
+	replaceConfirmDlg_onConfirm: function () {
+		var p = this._pendingDownload;
+		this._pendingDownload = null;
+		if (p) this.queueSelectedDownloads (p.files, p.skippedFolders);
+	},
+
+	// Cancel keeps the selection, so the user can untick the files they
+	// don't want replaced and tap Download again.
+	replaceConfirmDlg_onCancel: function () {
+		this._pendingDownload = null;
+	},
+
+	queueSelectedDownloads: function (files, skippedFolders) {
+		BoxNet.Tasks.getDownloadManager ().queueDownloads (files);
+		this.exitSelectMode ();
+
+		if (skippedFolders > 0) {
+			this.$.msgBox.showMessage ({ title: 'Download',
+				message: 'Downloading ' + files.length + (files.length == 1 ? ' file' : ' files') +
+				         '. Folders can\'t be downloaded, so ' + skippedFolders +
+				         (skippedFolders == 1 ? ' folder was' : ' folders were') + ' skipped.' });
+		}
+	},
+
+	getFileInfoById: function (inFileId) {
+		for (var i = 0; i < this.countFiles; i++) {
+			var info = this.getFileInfo (i);
+			if (info && info.id == inFileId) return info;
+		}
+		return null;
 	},
 
 	doDeleteSelected: function () {
@@ -1485,6 +1605,15 @@ enyo.kind({
 			// default is already correct).
 			this.folderData.id = this.folderId;
 			if (this.folderName) this.folderData.name = this.folderName;
+
+			// Same for the entries' parentName: it names the Downloads
+			// folder a file is saved in (download_manager.js
+			// addDownloadToFolder), which otherwise was always "All Files_…".
+			var items = this.folderData.files.concat (this.folderData.subFolders);
+			for (var p = 0; p < items.length; p++) {
+				items[p].parentId = this.folderData.id;
+				items[p].parentName = this.folderData.name;
+			}
 
 			this.countFiles = this.folderData.files.length;
 			this.countFolders = this.folderData.subFolders.length;

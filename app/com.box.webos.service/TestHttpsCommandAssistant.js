@@ -1,5 +1,9 @@
-var https = require('https');
-var dns = require('dns');
+// Older webOS Node (2.x phones, e.g. the Pre3) has no 'https' module. A
+// failed require here would stop the service loader at this file, so no
+// later command (downloads, uploads...) would exist. Load it optionally.
+var https = null, dns = null;
+try { https = require('https'); } catch (e) {}
+try { dns = require('dns'); } catch (e) {}
 
 var TestHttpsCommandAssistant = function() {
 }
@@ -11,6 +15,10 @@ function logLine(msg) {
 }
 
 function testGet(label, hostname, path) {
+	if (!https || !dns) {
+		logLine('TestHttps[' + label + ']: https/dns modules not available on this device');
+		return;
+	}
 	logLine('TestHttps[' + label + ']: dns.lookup(' + hostname + ')...');
 	dns.lookup(hostname, function (dnsErr, address, family) {
 		if (dnsErr) {

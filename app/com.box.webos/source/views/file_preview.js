@@ -6,7 +6,10 @@ enyo.kind ({
 	components: [
 		{ name:'pane', kind: 'Pane', flex:1, transitionKind:"enyo.transitions.Simple", components:[
 			
-			{ name:'previewPane', layoutKind:'VFlexLayout', flex:1, components:[		
+			// Scrolls when the content is taller than the pane (a phone: a tall
+			// image or a long file name would otherwise push Open File out of sight).
+			{ name:'previewPane', kind:'Scroller', horizontal:false, autoHorizontal:false, components:[
+			  { name:'previewBody', className:'filePreviewBody', components:[
 				{ kind: 'Spacer' },
 				// File icon...
 				{ kind: 'HFlexBox', pack:'center', className: "filePreviewImagePane", components:[
@@ -51,6 +54,7 @@ enyo.kind ({
 					]}
 				]},
 		 		{ kind: 'Spacer' },
+			  ]}
 			]},
 			{ name: 'contentViewPane', components:[
 			  { name:'imageFileViewer', kind: BoxNet.Widgets.ImageView }
@@ -240,7 +244,10 @@ enyo.kind ({
 			onFailure:	"curlDeleteFailure"
 		},
 		{ name: 'deleteConfirmDlg', kind: BoxNet.Widgets.ConfirmDialog,
-		  onConfirm: 'deleteConfirmDlg_onConfirm' }
+		  onConfirm: 'deleteConfirmDlg_onConfirm' },
+		// "<name> is already in /media/internal/downloads/box. Replace it?"
+		{ name: 'replaceConfirmDlg', kind: BoxNet.Widgets.ConfirmDialog,
+		  onConfirm: 'replaceConfirmDlg_onConfirm', onCancel: 'replaceConfirmDlg_onCancel' }
 	],
 	
 	published: {
@@ -297,6 +304,7 @@ enyo.kind ({
 		this.inherited (arguments);
 		this.$.saveAsFileDlg.setEventTarget (this);
 		this.$.deleteConfirmDlg.setEventTarget (this);
+		this.$.replaceConfirmDlg.setEventTarget (this);
 		this.isFlagForSaved = true;
 	},
 	
@@ -326,17 +334,14 @@ enyo.kind ({
 	//Checking whether file already saved
 	
 	existenceOfFile: function(){
-		//alert("existenceOfFile");
 		if (!this.fileInfo)
 			return;
-		
-		var folderMap = BoxNet.Models.getFolderMap ();			
-		
-		// check if folder exists for this file in our local file cache
-		if (folderMap.folderExists (this.fileInfo.parentId)) {
-			// get folder path.
-			var path = BoxNet.DOWNLOAD_PATH + folderMap.getFolderName (this.fileInfo.parentId);
-			// check if file exists and open it
+
+		// "Saved" only if this very Box file was the last one downloaded
+		// under its name (everything shares one folder, so a same-named file
+		// from another Box folder may be the one on disk) and it's still there.
+		if (BoxNet.Models.getDownloadedFiles ().itemExists (this.fileInfo.id)) {
+			var path = this.localDir ();
 			this.$.boxSrvc.call (
 				{
 					path: path,
@@ -353,6 +358,11 @@ enyo.kind ({
 				}
 			);
 		}
+	},
+
+	// The folder every download is saved in, without the trailing slash.
+	localDir: function () {
+		return BoxNet.DOWNLOAD_PATH.replace (/\/$/, '');
 	},
 	
 	boxSrvcCheckFileExistence_Success: function(inSender, inResp){
@@ -507,13 +517,9 @@ enyo.kind ({
 		if (!this.fileInfo)
 			return;
 		
-		var folderMap = BoxNet.Models.getFolderMap ();			
-		
-		// check if folder exists for this file in our local file cache
-		if (folderMap.folderExists (this.fileInfo.parentId)) {
-			// get folder path.
-			var path = BoxNet.DOWNLOAD_PATH + folderMap.getFolderName (this.fileInfo.parentId);
-			// check if file exists and open it
+		if (BoxNet.Models.getDownloadedFiles ().itemExists (this.fileInfo.id)) {
+			// saved before: open it if it's still there, else download it
+			var path = this.localDir ();
 			this.$.boxSrvc.call (
 				{
 					path: path,
@@ -530,34 +536,64 @@ enyo.kind ({
 				}
 			);
 		} else {
-			// check for network.
-			if (BoxNet.getApplication().isConnectionAvailable == null || 
-			    BoxNet.getApplication().isConnectionAvailable == false)
-			{
-				this.$.dlgBox.showMessage ( { 
-					message: BoxNet.localizedString('internet_Unavailable'),
-					title: "No Internet Connection" 
-				});
-			}
-			else
-			{
-				// download and open
-				this.autoOpen = true;
-				this.doDownloadFile (this.fileInfo.id, this.fileInfo.name, 									this.fileInfo.parentId,this.fileInfo.parentName);
-			}
+			// download and open
+			this.startDownload (true);
 		}
+	},
+
+	// Download this file into DOWNLOAD_PATH (and open it afterwards if
+	// inAutoOpen). If a file with the same name is already there, ask first:
+	// Replace or Cancel.
+	startDownload: function (inAutoOpen) {
+		if (!this.fileInfo)
+			return;
+		if (BoxNet.getApplication().isConnectionAvailable == null || 
+		    BoxNet.getApplication().isConnectionAvailable == false)
+		{
+			this.$.dlgBox.showMessage ( { 
+				message: BoxNet.localizedString('internet_Unavailable'),
+				title: "No Internet Connection" 
+			});
+			return;
+		}
+
+		var info = this.fileInfo;
+		BoxNet.Tasks.getDownloadManager ().findExisting ([info.name], enyo.bind (this, function (inExisting) {
+			if (this.fileInfo !== info)
+				return;        // the user moved on to another file meanwhile
+			if (inExisting.length > 0) {
+				this._pendingAutoOpen = inAutoOpen;
+				this.$.replaceConfirmDlg.showConfirm ({
+					title: 'Replace file?',
+					message: '"' + enyo.string.escapeHtml (info.name) + '" is already in ' +
+					         this.localDir () + '. Replace it with this one?',
+					confirmCaption: 'Replace'
+				});
+			} else {
+				this.beginDownload (inAutoOpen);
+			}
+		}));
+	},
+
+	beginDownload: function (inAutoOpen) {
+		if (!this.fileInfo)
+			return;
+		this.$.pane.selectViewByIndex (0);
+		this.autoOpen = !!inAutoOpen;
+		this.doDownloadFile (this.fileInfo.id, this.fileInfo.name,
+		                     this.fileInfo.parentId, this.fileInfo.parentName);
+	},
+
+	replaceConfirmDlg_onConfirm: function () {
+		this.beginDownload (this._pendingAutoOpen);
+	},
+
+	replaceConfirmDlg_onCancel: function () {
+		this._pendingAutoOpen = false;
 	},
     
     downloadFile: function() {
-    	if(BoxNet.getApplication().isConnectionAvailable == null || BoxNet.getApplication							().isConnectionAvailable == false){
-					this.$.dlgBox.showMessage ( { message:BoxNet.localizedString('internet_Unavailable'), 					title:"No Internet Connection" } );
-		}else{
-			this.$.pane.selectViewByIndex (0);
-			if (this.fileInfo) {
-				this.doDownloadFile (this.fileInfo.id, this.fileInfo.name, 
-								this.fileInfo.parentId, this.fileInfo.parentName);
-			}
-	 	}
+		this.startDownload (false);
 	},
     
     //Begin
@@ -1207,14 +1243,7 @@ enyo.kind ({
 			if (this.autoOpen) {
 				this.autoOpen = false;
 
-				var folderMap = BoxNet.Models.getFolderMap ();
-
-				if (folderMap.folderExists (this.fileInfo.parentId)) {
-					var path = BoxNet.DOWNLOAD_PATH +
-								folderMap.getFolderName (this.fileInfo.parentId) + '/' +
-								this.fileInfo.name;
-					this.doOpenFile (path);
-				}
+				this.doOpenFile (BoxNet.DOWNLOAD_PATH + this.fileInfo.name);
 			}
 		}
 	},
@@ -1322,21 +1351,8 @@ enyo.kind ({
 		if (inResp.exists) {
 			this.doOpenFile (inResp.contextInfo.path + '/' + inResp.contextInfo.fileName);
 		} else {
-			// check network...
-			if (BoxNet.getApplication().isConnectionAvailable == null || 
-			    BoxNet.getApplication().isConnectionAvailable == false)
-			{
-				this.$.dlgBox.showMessage ( { 
-					message: BoxNet.localizedString('internet_Unavailable'),
-					title: "No Internet Connection" 
-				});
-			}
-			else
-			{
-				this.autoOpen = true;
-				this.doDownloadFile (this.fileInfo.id, this.fileInfo.name, this.fileInfo.parentId,
-										this.fileInfo.parentName);
-			}
+			// it was deleted from the folder since: download it again
+			this.startDownload (true);
 		}
 	},
 	boxSrvcCheckFileExistenceAndOpen_Failure: function (inSender, inResp) {

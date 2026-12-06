@@ -35,6 +35,20 @@ install it with webOS Quick Install or `palm-install`, no build step required.
 - `index.html` — a static "authorized" landing page (GitHub Pages). The active login flow uses
   the broker's own success page; this is just a friendly fallback.
 
+Screens of any size (TouchPad, or a phone running LuneOS): the file and search browsers use
+static columns, like Preware 2 — `BoxNet.Widgets.ColumnPane` (`source/controls/column_pane.js`)
+instead of Enyo's `SlidingPane`. On a wide screen the open file/folder takes the rest of the
+width with as many parent folders as fit shown as 320px columns to its left; below 700px only
+one pane is shown. The grabber at the left of a pane's toolbar works like Preware 2's: on a
+wide screen tapping it closes the panes to its right, on a phone it goes back one pane (as
+does the back gesture). The
+login screen is a centered card with a QR code of the sign-in address, and stacks the QR above
+the code on a narrow screen.
+
+Downloads all go into one folder, `/media/internal/downloads/box/` (`BoxNet.DOWNLOAD_PATH`), with no
+subfolders. If a file with the same name is already there, the app asks before replacing it
+(single downloads, Open, and multi-select downloads alike).
+
 Notifications follow the webOS pattern: each upload/download event fires a short **banner**
 (the attention-grabbing pop) *and* updates a **dashboard** layer (the persistent entry in the
 notification bar) — a banner alone can't persist, and a dashboard alone doesn't pop.
