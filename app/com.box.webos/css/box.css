@@ -523,6 +523,30 @@ height:38px !important;
 
  }
 
+/* Sort order (folder_list.js doSort): opens the Sort By menu. */
+.boxnet   .folderListSortBtn{
+background:url(../images/ic_sort.png) no-repeat 0px 0px !important;
+-webkit-border-image:none !important;
+border:none !important;
+margin:10px 10px 0 10px;
+width:44px !important;
+height:38px !important;
+}
+.folderListSortBtn:active{
+background:url(../images/ic_sort_press.png) no-repeat 0px -1px !important;
+}
+/* room for the check mark on the right of the current order */
+.sortPopupMenu .popupMenuItem .enyo-menucheckitem-caption{ padding-right:34px !important; }
+/* same row height as the Upload/Add menus, whose 28px icon + 2px padding
+   sets theirs: without an icon these rows shrank to the text and were hard
+   to tap. (.popupMenuItem .enyo-item has padding:0, so use a height.) */
+/* With no icon the item is itself the caption and the check mark is its
+   background (center right), so the text needs the full line-height to sit
+   level with the mark. */
+.sortPopupMenu .popupMenuItem .enyo-item{ height:32px !important; line-height:32px !important; }
+/* the check-mark rows make this menu wider than its title: center the title */
+.sortPopupMenu .popupMenuHeader .enyo-item{ text-align:center; -webkit-box-pack:center; }
+
 /* Multi-select delete toolbar buttons (folder_list.js) — same 44x38
    icon-button convention as the buttons above. */
 .boxnet   .folderListDeleteBtn{
@@ -1326,9 +1350,17 @@ margin-bottom: 15px;}
 /* Narrow toolbars: grabber + four 44px icons must fit in 320px. */
 .boxColumnPaneNarrow .enyo-toolbar .folderListUploadBtn,
 .boxColumnPaneNarrow .enyo-toolbar .folderListShareBtn,
+.boxColumnPaneNarrow .enyo-toolbar .folderListSortBtn,
 .boxColumnPaneNarrow .enyo-toolbar .folderListDeleteBtn,
 .boxColumnPaneNarrow .enyo-toolbar .folderListDownloadBtn,
-.boxColumnPaneNarrow .enyo-toolbar .filePreviewToolBarDwnldBtn{ margin-left:5px !important; margin-right:5px !important; }
+.boxColumnPaneNarrow .enyo-toolbar .filePreviewToolBarDwnldBtn,
+/* A folder pane shown as a 320px column on a tablet (e.g. TouchPad Go in
+   portrait) has the same squeeze: grabber + add/upload/share/sort overflow
+   the column with 10px margins and the centered row loses its left icons. */
+.folderListToolBar.hasGrabber .folderListAddBtn,
+.folderListToolBar.hasGrabber .folderListUploadBtn,
+.folderListToolBar.hasGrabber .folderListShareBtn,
+.folderListToolBar.hasGrabber .folderListSortBtn{ margin-left:5px !important; margin-right:5px !important; }
 .boxColumnPaneNarrow .filePreviewFileName{ font-size:22px; }
 /* This WebKit's -webkit-box sizes the info block for unwrapped text (~50px
    too tall on a phone), so lay it out as plain centered blocks there. */

@@ -8,6 +8,20 @@ if (typeof require == 'undefined') {
 var sys = require ('sys');
 var fs = require ('fs');
 
+// Lunacy (webOS apps on Android, also Luna DE on desktops) runs this service on
+// Node 12, and its /usr/bin/curl is Lunacy's own curl.js, which knows only the
+// options services commonly use: no --speed-time/--speed-limit, no -F. Its
+// /etc/palm-build-info names it ("BUILDNAME=Lunacy", "Lunacy Luna DE").
+// Paths stay webOS paths there: Lunacy maps /media/internal/downloads onto
+// Android's Download folder for fs, child processes and the app alike.
+var BOX_IS_LUNACY = (function () {
+	try {
+		return /Lunacy/.test (String (fs.readFileSync ('/etc/palm-build-info')));
+	} catch (e) {
+		return false;
+	}
+}) ();
+
 // Recursively create a directory (like `mkdir -p`), one segment at a time.
 // Space-safe because it never touches a shell. Ignores "already exists";
 // rethrows anything else. Shared by the dir-creator and the curl downloader.

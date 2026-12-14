@@ -66,16 +66,20 @@ CurlDownloadCommandAssistant.prototype.run = function(future, subscription) {
 		'-k', '-s', '-S', '-L',
 		'-H', 'Authorization: Bearer ' + args.authToken,
 		'-o', args.destPath,
-		'-w', '%{http_code}',
-		// A flat --max-time killed large-but-healthy transfers (confirmed in
-		// boxlog.txt: a 438MB file was still actively receiving data,
-		// hundreds of MB in, when --max-time 120 cut it off both times it
-		// was tried). Abort on a real stall instead — under ~512 B/s
-		// sustained for 30s — so slow-but-progressing downloads can finish.
-		'--speed-time', '30',
-		'--speed-limit', '512',
-		args.url
+		'-w', '%{http_code}'
 	];
+	// A flat --max-time killed large-but-healthy transfers (confirmed in
+	// boxlog.txt: a 438MB file was still actively receiving data,
+	// hundreds of MB in, when --max-time 120 cut it off both times it
+	// was tried). Abort on a real stall instead — under ~512 B/s
+	// sustained for 30s — so slow-but-progressing downloads can finish.
+	// Lunacy's curl rejects these options (exit 2, "option --speed-time:
+	// is unknown"), which failed every download there; it relies on the
+	// execFile timeout below instead.
+	if (!BOX_IS_LUNACY) {
+		curlArgs.push ('--speed-time', '30', '--speed-limit', '512');
+	}
+	curlArgs.push (args.url);
 
 	// Poll the partial output file's on-disk size while curl runs and push
 	// it up the subscription so the app can show real download progress

@@ -1,3 +1,54 @@
+// Folder sort order, one setting for every folder pane: "name" (A-Z) or
+// "modified" (newest first, Box's modified_at, the "Updated" date each row
+// shows). Folders always come before files, as in Box's own listing.
+BoxNet.FolderSort = {
+	KEY: 'boxnet.sortOrder',
+	lists: [],
+
+	get: function () {
+		var v = localStorage[BoxNet.FolderSort.KEY];
+		return (v === 'modified') ? 'modified' : 'name';
+	},
+
+	// Saves the order and re-sorts every open folder pane.
+	set: function (inOrder) {
+		localStorage[BoxNet.FolderSort.KEY] = inOrder;
+		var lists = BoxNet.FolderSort.lists.slice (0);
+		for (var i = 0; i < lists.length; i++) lists[i].applySortOrder ();
+	},
+
+	// Case-insensitive, with runs of digits compared as numbers
+	// ("File 2" before "File 10").
+	compareNames: function (a, b) {
+		var re = /(\d+|\D+)/g;
+		var x = String (a || '').toLowerCase ().match (re) || [];
+		var y = String (b || '').toLowerCase ().match (re) || [];
+		for (var i = 0; i < x.length && i < y.length; i++) {
+			if (x[i] === y[i]) continue;
+			var nx = /^\d/.test (x[i]), ny = /^\d/.test (y[i]);
+			if (nx && ny) {
+				var d = parseInt (x[i], 10) - parseInt (y[i], 10);
+				if (d) return d;
+				return x[i].length - y[i].length;
+			}
+			return x[i] < y[i] ? -1 : 1;
+		}
+		return x.length - y.length;
+	},
+
+	compare: function (inOrder) {
+		var byName = BoxNet.FolderSort.compareNames;
+		if (inOrder === 'modified') {
+			return function (a, b) {
+				var ta = a.updated ? a.updated.getTime () : 0;
+				var tb = b.updated ? b.updated.getTime () : 0;
+				return (tb - ta) || byName (a.name, b.name);
+			};
+		}
+		return function (a, b) { return byName (a.name, b.name); };
+	}
+};
+
 enyo.kind({
 	name:"BoxNet.Widgets.FolderList",
 	kind: "Control",
@@ -366,6 +417,32 @@ enyo.kind({
 			}
 		]},
 		
+		// Sort order (BoxNet.FolderSort): checked item is the current one.
+		{kind: "Menu", name: "sortPopupMenu", scrim:true, className : "popupMenu sortPopupMenu", components: [{
+				kind: "MenuItem",
+				className : "popupMenuHeader",
+				caption: "Sort By",
+				open: true,
+				tapHighlight: false
+			}, {
+				kind: "MenuCheckItem",
+				name: "sortByNameItem",
+				className : "popupMenuItem",
+				value: "name",
+				caption: "Name (A\u2013Z)",
+				tapHighlight: true,
+				onclick: "sortMenuItemClick"
+			}, {
+				kind: "MenuCheckItem",
+				name: "sortByModifiedItem",
+				className : "popupMenuItem",
+				value: "modified",
+				caption: "Date Modified",
+				tapHighlight: true,
+				onclick: "sortMenuItemClick"
+			}
+		]},
+
 		// Toolbar...
 		{ name:'toolbar', className: "folderListToolBar", kind: "Toolbar", layoutKind:"HFlexLayout",
 		   showing:false, components: [
@@ -376,6 +453,7 @@ enyo.kind({
 			{ name: "addButton", className: "folderListAddBtn", onclick: "doAdd" },
 			{ name: "uploadButton", className: "folderListUploadBtn", onclick: "doUpload" },
 			{ name: "shareButton", className: "folderListShareBtn", onclick: "doShare", showing:true },
+			{ name: "sortButton", className: "folderListSortBtn", onclick: "doSort" },
 			// Multi-select: tap-and-hold a row to enter select mode
 			// (see folderList_itemHeld) — these swap in for
 			// add/upload/share while selecting.
@@ -484,6 +562,8 @@ enyo.kind({
 		this.$.replaceConfirmDlg.setEventTarget (this);
 		//this.$.uploadFileDlg.setEventTarget (this);
 
+		BoxNet.FolderSort.lists.push (this);
+
 		// force property changes at creation.
 		this.showToolbarChanged ();
 		
@@ -492,6 +572,14 @@ enyo.kind({
 		this.showGrabBtnChanged ();
 	},
 	
+	destroy: function () {
+		var lists = BoxNet.FolderSort.lists;
+		for (var i = lists.length - 1; i >= 0; i--) {
+			if (lists[i] === this) lists.splice (i, 1);
+		}
+		this.inherited (arguments);
+	},
+
 	// Property changes...
 	
 	folderIdChanged: function () {
@@ -698,6 +786,7 @@ enyo.kind({
 		this.$.addButton.hide ();
 		this.$.uploadButton.hide ();
 		this.$.shareButton.hide ();
+		this.$.sortButton.hide ();
 		this.$.cancelSelectButton.show ();
 		this.$.downloadSelectedButton.show ();
 		this.$.deleteButton.show ();
@@ -718,6 +807,7 @@ enyo.kind({
 		if (this.showGrabBtn) this.$.grabBtn.show ();
 		this.$.addButton.show ();
 		this.$.uploadButton.show ();
+		this.$.sortButton.show ();
 		// Matches refreshList()'s own rule for this button (hidden at the
 		// "All Files" root, shown everywhere else).
 		if (this.folderId == '0') this.$.shareButton.hide (); else this.$.shareButton.show ();
@@ -1161,7 +1251,7 @@ enyo.kind({
 		if(this.folderId == '0'){
 			this.parentFolderName = "Upload to 'All Files'";
 		}else{
-			this.parentFolderName = "Upload to '"+this.folderData.parentName +"'";
+			this.parentFolderName = "Upload to '"+this.folderData.name +"'";
 		}
 		
 		this.$.headerForFileUploadList.setContent(this.parentFolderName);
@@ -1226,7 +1316,7 @@ enyo.kind({
 			if(this.folderId == '0'){
 				this.parentFolderName = "Upload to 'All Files'";
 			}else{
-				this.parentFolderName = "Upload to '"+this.folderData.parentName +"'";
+				this.parentFolderName = "Upload to '"+this.folderData.name +"'";
 			}
 		
 			this.$.headerForFileUploadListConflict.setContent(this.parentFolderName);
@@ -1351,7 +1441,7 @@ enyo.kind({
 				if(this.folderId == '0'){
 				this.parentFolderName = "Upload to 'All Files'";
 				}else{
-				this.parentFolderName = "Upload to '"+this.folderData.parentName +"'";
+				this.parentFolderName = "Upload to '"+this.folderData.name +"'";
 				}
 		
 				this.$.headerForFileUploadListError.setContent(this.parentFolderName);
@@ -1398,6 +1488,47 @@ enyo.kind({
 		
 		this.$.uploadPopupMenu.openAtControl(inSender,offset);
 		
+	},
+
+	doSort: function (inSender) {
+		// Above the button, like the Upload menu (header + two items).
+		this.$.sortPopupMenu.openAtControl (inSender, { top: -122, left: -60 });
+		// The menu's items only exist once it has opened (lazy popup).
+		var order = BoxNet.FolderSort.get ();
+		this.$.sortByNameItem.setChecked (order === 'name');
+		this.$.sortByModifiedItem.setChecked (order === 'modified');
+	},
+
+	sortMenuItemClick: function (inSender) {
+		this.$.sortPopupMenu.close ();
+		if (inSender.value !== BoxNet.FolderSort.get ())
+			BoxNet.FolderSort.set (inSender.value);
+	},
+
+	// Orders folderData by the saved sort order: folders, then files.
+	sortItems: function () {
+		if (!this.folderData) return;
+		var cmp = BoxNet.FolderSort.compare (BoxNet.FolderSort.get ());
+		this.folderData.subFolders.sort (cmp);
+		this.folderData.files.sort (cmp);
+	},
+
+	// Re-sorts a loaded list in place (sort order changed), keeping the
+	// highlighted row (the item whose pane is open to the right) on its item.
+	applySortOrder: function () {
+		if (!this.folderData) return;
+		var sel = this.getSelectedItemInfo ();
+		this.sortItems ();
+		if (sel && sel.info) {
+			var arr = sel.isFolder ? this.folderData.subFolders : this.folderData.files;
+			for (var i = 0; i < arr.length; i++) {
+				if (arr[i] === sel.info) {
+					this.selectedIndex = sel.isFolder ? i : this.countFolders + i;
+					break;
+				}
+			}
+		}
+		this.$.folderList.render ();
 	},
 	
 	doShare: function() {
@@ -1558,28 +1689,6 @@ enyo.kind({
 		return count;
 	},
 	
-	//Function:Added to handle odering folders
-	sortFoldersByCollobration: function (inFolder) {
-		var tempFolder0 = [];
-		var tempFolder1 = [];
-		for(var i=0; i<this.countFolders;i++){
-			if(inFolder.subFolders[i].has_collaborators == '1'){
-			 	tempFolder1.push(inFolder.subFolders[i]);
-			}else{
-				tempFolder0.push(inFolder.subFolders[i]);
-			}
-		}
-		if(this.folderData.subFolders.length>0){
-		this.folderData.subFolders.length = 0;
-		}
-		for(var i=0;i<tempFolder1.length;i++){
-			this.folderData.subFolders.push(tempFolder1[i]);
-		}
-		for(var i=0;i<tempFolder0.length;i++){
-			this.folderData.subFolders.push(tempFolder0[i]);
-		}
-	},
-	
 	getAccountTree_CallBack: function (xhr) {
 		if (this.getComponents().length == 0)
 			return;
@@ -1619,8 +1728,7 @@ enyo.kind({
 			this.countFolders = this.folderData.subFolders.length;
 			//this.countAllFilesInFolder (this.folderData);
 			
-			// code:Added to handle odering folders
-			this.sortFoldersByCollobration(this.folderData);
+			this.sortItems ();
 		}
 		
 		if (this.countFiles + this.countFolders == 0)
