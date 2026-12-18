@@ -417,32 +417,6 @@ enyo.kind({
 			}
 		]},
 		
-		// Sort order (BoxNet.FolderSort): checked item is the current one.
-		{kind: "Menu", name: "sortPopupMenu", scrim:true, className : "popupMenu sortPopupMenu", components: [{
-				kind: "MenuItem",
-				className : "popupMenuHeader",
-				caption: "Sort By",
-				open: true,
-				tapHighlight: false
-			}, {
-				kind: "MenuCheckItem",
-				name: "sortByNameItem",
-				className : "popupMenuItem",
-				value: "name",
-				caption: "Name (A\u2013Z)",
-				tapHighlight: true,
-				onclick: "sortMenuItemClick"
-			}, {
-				kind: "MenuCheckItem",
-				name: "sortByModifiedItem",
-				className : "popupMenuItem",
-				value: "modified",
-				caption: "Date Modified",
-				tapHighlight: true,
-				onclick: "sortMenuItemClick"
-			}
-		]},
-
 		// Toolbar...
 		{ name:'toolbar', className: "folderListToolBar", kind: "Toolbar", layoutKind:"HFlexLayout",
 		   showing:false, components: [
@@ -563,6 +537,7 @@ enyo.kind({
 		//this.$.uploadFileDlg.setEventTarget (this);
 
 		BoxNet.FolderSort.lists.push (this);
+		this.updateSortButton ();
 
 		// force property changes at creation.
 		this.showToolbarChanged ();
@@ -1490,19 +1465,14 @@ enyo.kind({
 		
 	},
 
+	// The sort button shows the current order (A-Z or clock, with a down
+	// arrow); a tap switches to the other one. Only two orders, so no menu.
 	doSort: function (inSender) {
-		// Above the button, like the Upload menu (header + two items).
-		this.$.sortPopupMenu.openAtControl (inSender, { top: -122, left: -60 });
-		// The menu's items only exist once it has opened (lazy popup).
-		var order = BoxNet.FolderSort.get ();
-		this.$.sortByNameItem.setChecked (order === 'name');
-		this.$.sortByModifiedItem.setChecked (order === 'modified');
+		BoxNet.FolderSort.set (BoxNet.FolderSort.get () === 'modified' ? 'name' : 'modified');
 	},
 
-	sortMenuItemClick: function (inSender) {
-		this.$.sortPopupMenu.close ();
-		if (inSender.value !== BoxNet.FolderSort.get ())
-			BoxNet.FolderSort.set (inSender.value);
+	updateSortButton: function () {
+		this.$.sortButton.addRemoveClass ('sortModified', BoxNet.FolderSort.get () === 'modified');
 	},
 
 	// Orders folderData by the saved sort order: folders, then files.
@@ -1516,6 +1486,7 @@ enyo.kind({
 	// Re-sorts a loaded list in place (sort order changed), keeping the
 	// highlighted row (the item whose pane is open to the right) on its item.
 	applySortOrder: function () {
+		this.updateSortButton ();
 		if (!this.folderData) return;
 		var sel = this.getSelectedItemInfo ();
 		this.sortItems ();

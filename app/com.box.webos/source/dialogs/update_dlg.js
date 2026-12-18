@@ -9,7 +9,7 @@ enyo.kind ({
 	modal:				true,
 	dismissWithClick:	false,
 	scrim:				true,
-	width:				'500px',
+	width:				'560px',
 
 	published: {
 		// Event delegate — BoxNet.fireEvent (below) is a no-op until the
@@ -22,9 +22,14 @@ enyo.kind ({
 		onUpdateConfirmed: ""
 	},
 
+	// Laid out like vitayt's update popup (../vitayt/app/src/updater.cc):
+	// no header bar, a title, "Box X is ready to install. You have Y.", a
+	// "What's new" heading over notes that scroll in a fixed-height view,
+	// and pill buttons on the right. Colors are Box's (css/box.css).
 	components:[
-		{ name:'header', kind:"Header", className: "headerBoxnet", content: 'Update Available' },
-		{ name: 'versionLabel', className: "updateVersionLabel" },
+		{ name: 'title', className: "updateTitle", content: 'Update available' },
+		{ name: 'versionLabel', className: "updateSubtitle" },
+		{ className: "updateNotesHeading", content: "What\u2019s new" },
 		// BasicScroller (proven to work inside an enyo.Popup elsewhere in
 		// this app — folder_list.js's upload popups, search_list.js —
 		// unlike the LazyControl-based enyo.Scroller, see usatoday's
@@ -40,8 +45,8 @@ enyo.kind ({
 		  ]
 		},
 		{ kind: enyo.HFlexBox, pack:'end', className:'updateButtonRow', components: [
-			{ kind: 'Button', caption:'Later', onclick:'laterButton_Tapped' },
-			{ kind: 'Button', caption:'Update', className:'updateBtn', onclick:'updateButton_Tapped' }
+			{ kind: 'Button', caption:'Later', className:'updatePillBtn updateLaterBtn', onclick:'laterButton_Tapped' },
+			{ kind: 'Button', caption:'Update', className:'updatePillBtn updateBtn', onclick:'updateButton_Tapped' }
 		]}
 	],
 
@@ -49,10 +54,11 @@ enyo.kind ({
 	// Popup's declared children don't actually exist until open() runs, so
 	// open first and only THEN touch this.$.versionLabel/changelog (see
 	// CLAUDE.md cliff #7).
-	showRelease: function (inVersionLabel, inChangelogHtml) {
+	showRelease: function (inVersion, inLocalVersion, inChangelogHtml) {
 		this.openAtCenter ();
 
-		this.$.versionLabel.setContent (inVersionLabel);
+		this.$.versionLabel.setContent ('Box ' + inVersion + ' is ready to install. You have ' +
+		                                inLocalVersion + '.');
 		this.$.changelog.setContent (inChangelogHtml);
 
 		this.resized ();

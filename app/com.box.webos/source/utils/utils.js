@@ -445,6 +445,11 @@ BoxNet.Utils.isNewerVersion = function (remote, local) {
 // happened to be hand-typed at, instead of at the popup's own width — this
 // walks line by line and folds wrapped continuation text back onto the
 // heading/bullet/paragraph line it belongs to.
+//
+// Each heading, bullet and paragraph becomes its own block (.updateNote*,
+// css/box.css) at normal line spacing, like vitayt's popup. As there, when
+// the notes have a "What's new" heading only that section is shown (up to
+// the next heading of the same or a higher level).
 BoxNet.Utils.formatChangelog = function (markdown) {
 	var text = String (markdown)
 		.replace (/&/g, '&amp;')
@@ -453,7 +458,22 @@ BoxNet.Utils.formatChangelog = function (markdown) {
 		.replace (/\r\n/g, '\n');
 
 	var lines = text.split ('\n');
-	var htmlLines = [];
+
+	// Only the "What's new" section, if there is one.
+	for (var w = 0; w < lines.length; w++) {
+		var wm = /^(#+)\s*what(?:'|\u2019)?s new\b/i.exec (lines[w]);
+		if (wm) {
+			var end = lines.length;
+			for (var e = w + 1; e < lines.length; e++) {
+				var em = /^(#+)\s/.exec (lines[e]);
+				if (em && em[1].length <= wm[1].length) { end = e; break; }
+			}
+			lines = lines.slice (w + 1, end);
+			break;
+		}
+	}
+
+	var blocks = [];   // { cls, html }
 	var canContinue = false;
 
 	for (var i = 0; i < lines.length; i++) {
@@ -464,29 +484,36 @@ BoxNet.Utils.formatChangelog = function (markdown) {
 			continue;
 		}
 
-		var headingMatch = /^##+\s*(.*)$/.exec (line);
+		var headingMatch = /^#+\s*(.*)$/.exec (line);
 		if (headingMatch) {
-			htmlLines.push ('<strong>' + headingMatch[1] + '</strong>');
+			blocks.push ({ cls: 'updateNoteHeading', html: headingMatch[1] });
 			canContinue = false; // never fold plain text into a heading
 			continue;
 		}
 
-		var bulletMatch = /^\s*-\s+(.*)$/.exec (line);
+		var bulletMatch = /^\s*[-*]\s+(.*)$/.exec (line);
 		if (bulletMatch) {
-			htmlLines.push ('&bull;&nbsp;' + bulletMatch[1]);
+			blocks.push ({ cls: 'updateNoteBullet', html: bulletMatch[1] });
 			canContinue = true;
 			continue;
 		}
 
 		var trimmed = line.replace (/^\s+/, '');
-		if (canContinue && htmlLines.length) {
-			htmlLines[htmlLines.length - 1] += ' ' + trimmed;
+		if (canContinue && blocks.length) {
+			blocks[blocks.length - 1].html += ' ' + trimmed;
 		} else {
-			htmlLines.push (trimmed);
+			blocks.push ({ cls: 'updateNoteText', html: trimmed });
 			canContinue = true;
 		}
 	}
 
-	return htmlLines.join ('<br><br>')
-		.replace (/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+	var out = '';
+	for (var k = 0; k < blocks.length; k++) {
+		out += '<div class="' + blocks[k].cls + '">' +
+			blocks[k].html
+				.replace (/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+				.replace (/`([^`]*)`/g, '$1') +
+			'</div>';
+	}
+	return out;
 };

@@ -68,7 +68,7 @@ BoxNet.BOX_NET_SERVICE =		"palm://com.box.webos.service/";
 // #3 — there's no build-time sed step wiring the two together). Used only
 // to compare against the latest GitHub release for the update-available
 // popup in splash.js.
-BoxNet.APP_VERSION =			"1.3.2";
+BoxNet.APP_VERSION =			"1.3.3";
 
 // GitHub Releases API for this app, polled once per cold start
 // (splash.js checkForUpdate) to offer an in-app "Update Available" popup.

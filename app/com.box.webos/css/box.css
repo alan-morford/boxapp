@@ -394,6 +394,12 @@ margin:0 0 0px 10px;
 .boxnet   .searchRepeater div div .enyo-item{ border-bottom:none !important; height:40px !important; }
 .boxnet   .searchRepeater div div .folderListVirtualCell{ background:none !important; }
 .searchRepeater > div > div{border-bottom: 1px solid rgba(0, 0, 0, 0.199219) !important;}
+/* Search results are one full-width pane (nothing beside them until a
+   result is opened), so the name takes the row's width instead of the
+   210px a 320px folder column allows. The Updated line keeps its place
+   under the name (66px = the 260px left - 194px margin used above). */
+.searchRepeater .itemName{ -webkit-box-flex:1; width:0; margin-right:30px; }
+.searchRepeater .folderListVirtualCell .updated{ left:66px; margin-left:0; }
 
 
 /* may 12th 2011 */
@@ -523,9 +529,10 @@ height:38px !important;
 
  }
 
-/* Sort order (folder_list.js doSort): opens the Sort By menu. */
+/* Sort order (folder_list.js doSort): shows the current order, A-Z or
+   (.sortModified) a clock for newest first; a tap switches. */
 .boxnet   .folderListSortBtn{
-background:url(../images/ic_sort.png) no-repeat 0px 0px !important;
+background:url(../images/ic_sort_az.png) no-repeat 0px 0px !important;
 -webkit-border-image:none !important;
 border:none !important;
 margin:10px 10px 0 10px;
@@ -533,19 +540,14 @@ width:44px !important;
 height:38px !important;
 }
 .folderListSortBtn:active{
-background:url(../images/ic_sort_press.png) no-repeat 0px -1px !important;
+background:url(../images/ic_sort_az_press.png) no-repeat 0px -1px !important;
 }
-/* room for the check mark on the right of the current order */
-.sortPopupMenu .popupMenuItem .enyo-menucheckitem-caption{ padding-right:34px !important; }
-/* same row height as the Upload/Add menus, whose 28px icon + 2px padding
-   sets theirs: without an icon these rows shrank to the text and were hard
-   to tap. (.popupMenuItem .enyo-item has padding:0, so use a height.) */
-/* With no icon the item is itself the caption and the check mark is its
-   background (center right), so the text needs the full line-height to sit
-   level with the mark. */
-.sortPopupMenu .popupMenuItem .enyo-item{ height:32px !important; line-height:32px !important; }
-/* the check-mark rows make this menu wider than its title: center the title */
-.sortPopupMenu .popupMenuHeader .enyo-item{ text-align:center; -webkit-box-pack:center; }
+.boxnet   .folderListSortBtn.sortModified{
+background:url(../images/ic_sort_date.png) no-repeat 0px 0px !important;
+}
+.folderListSortBtn.sortModified:active{
+background:url(../images/ic_sort_date_press.png) no-repeat 0px -1px !important;
+}
 
 /* Multi-select delete toolbar buttons (folder_list.js) — same 44x38
    icon-button convention as the buttons above. */
@@ -1267,11 +1269,22 @@ margin-bottom: 15px;}
     width: 100%;
 }
 
-/* Update-available dialog (source/dialogs/update_dlg.js) — same look and
-   feel as .msgBoxDialog/.headerBoxnet above, this is just a separate rule
-   block so it doesn't have to fight that block's inline-block sizing. */
-.updateDialog { padding: 5px 10px; display: inline-block; border-radius: 7px; }
-.updateVersionLabel { padding: 10px 15px 0 15px; font-size: 14px; font-weight: bold; }
+/* Update-available dialog (source/dialogs/update_dlg.js), laid out like
+   vitayt's update popup but in Box's colors: a plain white rounded panel
+   (no Enyo popup frame, no header bar), a big title, a gray version line,
+   "What's new" over the notes, and pill buttons at the bottom right. */
+.updateDialog.enyo-popup {
+    -webkit-border-image: none !important;
+    border: none !important;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 28px 32px 24px 32px;
+    -webkit-box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+}
+.updateDialog .enyo-popup-inner { margin: 0; }
+.updateTitle { font-size: 26px; font-weight: bold; color: #333333; }
+.updateSubtitle { font-size: 16px; color: #787878; padding-top: 6px; }
+.updateNotesHeading { font-size: 18px; font-weight: bold; color: #333333; padding: 22px 0 6px 0; }
 
 /* BasicScroller scrolls its content via a CSS transform, not real
    scrollTop (see thumb_scroller.js) — overflow:hidden just clips content
@@ -1282,15 +1295,16 @@ margin-bottom: 15px;}
    overlay, which is position:absolute against this element. */
 .updateChangelogScroller {
     position: relative;
-    height: 220px;
+    height: 216px;   /* about ten lines of notes */
     overflow: hidden;
-    padding: 10px 15px;
-    border-top: 1px solid #ddd;
-    border-bottom: 1px solid #ddd;
 }
-.updateChangelogText {
-    font-size: 13px;
-}
+.updateChangelogText { font-size: 16px; line-height: 21px; color: #333333; padding-right: 14px; }
+/* blocks from BoxNet.Utils.formatChangelog */
+.updateNoteHeading { font-weight: bold; padding-top: 8px; }
+.updateNoteHeading:first-child { padding-top: 0; }
+.updateNoteBullet { padding-left: 16px; text-indent: -16px; }   /* hanging bullet */
+.updateNoteBullet:before { content: "\2022"; display: inline-block; width: 16px; text-indent: 0; }
+.updateNoteText { padding-top: 4px; }
 
 /* BoxNet.Widgets.ThumbScroller's own scroll-position thumb (source/
    controls/thumb_scroller.js) — top/height of .thumbScrollerThumb are set
@@ -1313,9 +1327,24 @@ margin-bottom: 15px;}
     border-radius: 3px;
     opacity: 0.85;
 }
-.updateButtonRow { padding: 10px 15px 15px 15px; }
-.updateButtonRow .enyo-button { -webkit-box-shadow: #999999 0 0px 2px !important; }
-.updateBtn { background-color: #64A1CA !important; color: #fff !important; margin-left: 10px; }
+.updateButtonRow { padding-top: 18px; }
+/* pills: no Enyo button image (and border:none, which LuneOS's Chromium
+   needs as well, see CLAUDE.md #10) */
+.updateDialog .updatePillBtn {
+    -webkit-border-image: none !important;
+    border: none !important;
+    -webkit-box-shadow: none !important;
+    height: 44px;
+    line-height: 44px;
+    padding: 0 28px;
+    border-radius: 22px;
+    font-size: 17px;
+    font-weight: bold;
+}
+.updateDialog .updateLaterBtn { background-color: #e6e6e6 !important; color: #333333 !important; }
+.updateDialog .updateBtn { background-color: #0061d5 !important; color: #ffffff !important; margin-left: 14px; }
+.updateDialog .updateLaterBtn.enyo-button-down { background-color: #cfcfcf !important; }
+.updateDialog .updateBtn.enyo-button-down { background-color: #004fae !important; }
 
 /* Confirm dialog (source/dialogs/confirm_dlg.js) — destructive-action
    button (e.g. "Delete"), same shape/weight as .updateBtn but red instead

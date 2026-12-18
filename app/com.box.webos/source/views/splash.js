@@ -131,7 +131,8 @@ enyo.kind({
 
 		this._pendingUpdateUrl = response.downloadUrl;
 		this.$.updateDlg.showRelease(
-			'Version ' + response.version,
+			response.version,
+			BoxNet.APP_VERSION,
 			BoxNet.Utils.formatChangelog(response.changelog)
 		);
 	},

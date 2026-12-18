@@ -2,7 +2,7 @@
     "id": "com.box.webos",
     "package_format_version": 2,
     "loc_name": "Box",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "vendor": "box.net",
     "vendorurl": "box.com",
     "app": "com.box.webos",
